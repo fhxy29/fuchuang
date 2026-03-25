@@ -4,17 +4,15 @@ from psycopg2.extras import RealDictCursor
 from db_init import DB_CONFIG
 
 
-def create_user_and_profile(username, password_hash):
+def create_user_and_profile(username, password_hash,user_id):
     conn = psycopg2.connect(**DB_CONFIG)
     cursor = conn.cursor(cursor_factory=RealDictCursor)
 
     try:
         cursor.execute(
-            "INSERT INTO users (username, password_hash) VALUES (%s, %s) RETURNING id",
-            (username, password_hash)
+            "INSERT INTO users (id,username, password_hash) VALUES (%s, %s, %s)",
+            (user_id,username, password_hash)
         )
-        result = cursor.fetchone()
-        user_id = result['id']
 
         # 插入关联的学生画像
         cursor.execute(
@@ -23,7 +21,7 @@ def create_user_and_profile(username, password_hash):
         )
 
         conn.commit()
-        return True
+        return user_id
     except Exception as e:
         conn.rollback()
         raise e

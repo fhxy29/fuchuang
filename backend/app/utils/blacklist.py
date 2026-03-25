@@ -1,4 +1,5 @@
 from app.db.session import get_connection
+import traceback
 
 # 添加黑名单
 def add_token_to_blacklist(token, expire_time):
@@ -8,6 +9,11 @@ def add_token_to_blacklist(token, expire_time):
             sql = "INSERT INTO token_blacklist (token, expire_time) VALUES (%s, %s)"
             cursor.execute(sql, (token, expire_time))
             conn.commit()
+            print("--- 数据库写入成功 ---") # 调试用
+    except Exception as e:
+        print("--- 数据库写入报错 ---")
+        traceback.print_exc() # 这行会打印出数据库拒绝插入的真正原因
+        conn.rollback()
     finally:
         conn.close()
 
