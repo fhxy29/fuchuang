@@ -11,9 +11,9 @@ logger = logging.getLogger(__name__)
 DB_CONFIG = {
     "host": "localhost",
     "port": 5432,
-    "database": "fuchuang",
+    "database": "postgres",
     "user": "postgres",
-    "password": "btgys97112"
+    "password": "123456"
 }
 
 def get_connection():
