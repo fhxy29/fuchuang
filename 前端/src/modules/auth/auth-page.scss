@@ -1,0 +1,105 @@
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(360px, 460px);
+  gap: 24px;
+  padding: 36px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-theme-switch {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 2;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
+  color: var(--text);
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  transition: transform var(--transition-fast), border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.auth-theme-switch:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-soft);
+}
+
+.auth-page::before,
+.auth-page::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+.auth-page::before {
+  width: 420px;
+  height: 420px;
+  top: -160px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(127, 231, 255, 0.16), transparent 70%);
+}
+
+.auth-page::after {
+  width: 380px;
+  height: 380px;
+  right: -120px;
+  bottom: -110px;
+  background: radial-gradient(circle, rgba(255, 207, 139, 0.12), transparent 72%);
+}
+
+.auth-page__hero {
+  padding: 40px;
+  position: relative;
+  z-index: 1;
+}
+
+.auth-page__hero h1 {
+  margin: 18px 0 16px;
+  font-size: clamp(38px, 5vw, 58px);
+  line-height: 1.1;
+}
+
+.auth-page__hero p,
+.auth-page__hero li {
+  color: var(--muted);
+  line-height: 1.8;
+  font-size: 16px;
+}
+
+.auth-card {
+  position: relative;
+  z-index: 1;
+  padding: 34px 30px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-panel-strong) 82%, white 18%), var(--bg-panel)),
+    radial-gradient(circle at top right, color-mix(in srgb, var(--primary) 14%, transparent 86%), transparent 36%);
+}
+
+.auth-card h2 {
+  margin: 0 0 20px;
+}
+
+.auth-card__submit {
+  width: 100%;
+  margin-top: 12px;
+}
+
+@media (max-width: 960px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .auth-page__hero {
+    padding: 12px 8px;
+  }
+}
