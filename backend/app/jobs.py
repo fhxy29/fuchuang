@@ -5,7 +5,8 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import JSONResponse
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from app.db import DB_CONFIG   # 保留原数据库配置
+# 从 db 中导入配置和分离出来的数据库操作函数
+from app.db import DB_CONFIG, get_job_profile_data, get_job_graph_data
 
 router = APIRouter()
 # 设置 auto_error=False，防止 FastAPI 找不到 token 时自动抛出它默认的 403 格式
@@ -132,54 +133,21 @@ def get_categories(
 
 @router.get("/job-categories/{category_id}/profile")
 def get_profile(
-    category_id: str = Path(...), # 使用 str 接收，防止 FastAPI 底层自动拦截成 422
+    category_id: str = Path(...),
     credentials: dict = Depends(get_current_user)
 ):
     try:
         category_id_int = int(category_id)
     except ValueError:
-        # 后三个接口只允许 404 和 401，将类型错误转为 404
         return error_response(404, "内容不存在")
 
-    sql = """
-        SELECT id, category_name, description, ai_summary,
-               score_technical, score_certificate, score_innovation,
-               score_learning, score_stress, score_communication, score_internship,
-               technical_skills, certificates, learning_requirements
-        FROM job_categories WHERE id = %s
-    """
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(sql, (category_id_int,))
-            row = cur.fetchone()
-            if not row:
-                return error_response(404, "内容不存在")
+    # 核心数据逻辑交由 db.py 处理
+    data = get_job_profile_data(category_id_int)
+    
+    if not data:
+        return error_response(404, "内容不存在")
 
-            radar_scores = {
-                "technical": row['score_technical'],
-                "certificate": row['score_certificate'],
-                "innovation": row['score_innovation'],
-                "learning": row['score_learning'],
-                "stress_tolerance": row['score_stress'],
-                "communication": row['score_communication'],
-                "internship": row['score_internship']
-            }
-
-            details = {
-                "technical_skills": split_to_list(row.get('technical_skills')),
-                "certificates": split_to_list(row.get('certificates')),
-                "learning_requirements": row.get('learning_requirements')
-            }
-
-            data = {
-                "job_id": row['id'],
-                "job_name": row['category_name'],
-                "description": row['description'],
-                "ai_summary": row['ai_summary'],
-                "radar_scores": radar_scores,
-                "details": details
-            }
-            return success(data, "获取岗位画像成功")
+    return success(data, "获取岗位画像成功")
 
 @router.get("/job-categories/{category_id}/graph")
 def get_graph(
@@ -191,45 +159,13 @@ def get_graph(
     except ValueError:
         return error_response(404, "内容不存在")
 
-    with get_db_connection() as conn:
-        with conn.cursor() as cur:
-            # 增加对源岗位是否真实存在的校验
-            cur.execute("SELECT id FROM job_categories WHERE id = %s", (category_id_int,))
-            if not cur.fetchone():
-                return error_response(404, "内容不存在")
+    # 核心数据逻辑交由 db.py 处理
+    data = get_job_graph_data(category_id_int)
+    
+    if not data:
+        return error_response(404, "内容不存在")
 
-            cur.execute("""
-                SELECT source_id, target_id, relation_type, suggestions
-                FROM job_relations WHERE source_id = %s OR target_id = %s
-            """, (category_id_int, category_id_int))
-            edges = cur.fetchall()
-
-            node_ids = {category_id_int}
-            for edge in edges:
-                node_ids.add(edge['source_id'])
-                node_ids.add(edge['target_id'])
-
-            cur.execute("SELECT id, category_name FROM job_categories WHERE id IN %s", (tuple(node_ids),))
-            nodes_raw = cur.fetchall()
-            nodes = [
-                {
-                    "id": node['id'],
-                    "name": node['category_name'],
-                    "type": "center" if node['id'] == category_id_int else "related"
-                }
-                for node in nodes_raw
-            ]
-
-            formatted_edges = [
-                {
-                    "source": edge['source_id'],
-                    "target": edge['target_id'],
-                    "relation_type": edge['relation_type'],
-                    "suggestions": edge['suggestions']
-                }
-                for edge in edges
-            ]
-    return success({"nodes": nodes, "edges": formatted_edges}, "获取职业路径图谱成功")
+    return success(data, "获取职业路径图谱成功")
 
 @router.get("/job-postings")
 def get_job_postings(
@@ -238,7 +174,6 @@ def get_job_postings(
     limit: Optional[str] = Query(None),
     credentials: dict = Depends(get_current_user)
 ):
-    # 将缺失参数或参数类型错误统一归类到 404 (仅允许 404 和 401 的接口)
     if category_id is None or category_id.strip() == "":
         return error_response(404, "内容不存在")
         
@@ -266,9 +201,7 @@ def get_job_postings(
             cur.execute("SELECT COUNT(*) as total FROM job_postings WHERE category_id = %s", (category_id_int,))
             total = cur.fetchone()['total']
             
-            # 如果存在对应分类但暂时没有具体的 job_postings，返回空列表而不是 404
             if total == 0:
-                 # 校验该 category_id 是否真正存在
                  cur.execute("SELECT id FROM job_categories WHERE id = %s", (category_id_int,))
                  if not cur.fetchone():
                      return error_response(404, "内容不存在")
