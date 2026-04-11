@@ -8,7 +8,7 @@ DB_CONFIG = {
     "port": 5432,
     "database": "fuchaung",
     "user": "postgres",
-    "password": "btgys97112"
+    "password": "Xcr694484456"
 }
 
 # ==================== JWT配置 ====================
