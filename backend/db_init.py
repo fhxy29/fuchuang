@@ -73,6 +73,21 @@ def init_tables():
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """
+        # 3. 报告表
+        """
+        CREATE TABLE IF NOT EXISTS match_reports (
+            id SERIAL PRIMARY KEY,
+            user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            profile_id INT NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
+            target_category_id INT NOT NULL, -- 对应 job_categories 的 ID
+            overall_score INT DEFAULT 0,
+            -- 存储复杂 JSON 结构
+            match_analysis JSONB DEFAULT '[]', -- 包含能力、证书、经验等维度分析
+            career_path JSONB DEFAULT '[]',    -- 包含晋升建议
+            action_plan JSONB DEFAULT '[]',    -- 包含待办事项
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """
     ]
 
     try:
@@ -90,20 +105,7 @@ def init_tables():
     # 在 db_init.py 的 sql_statements 中添加
 
 
-"""
-CREATE TABLE IF NOT EXISTS match_reports (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    profile_id INT NOT NULL REFERENCES student_profiles(id) ON DELETE CASCADE,
-    target_category_id INT NOT NULL, -- 对应 job_categories 的 ID
-    overall_score INT DEFAULT 0,
-    -- 存储复杂 JSON 结构
-    match_analysis JSONB DEFAULT '{}', -- 包含能力、证书、经验等维度分析
-    career_path JSONB DEFAULT '[]',    -- 包含晋升建议
-    action_plan JSONB DEFAULT '[]',    -- 包含待办事项
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-"""
+
 
 
 if __name__ == "__main__":
