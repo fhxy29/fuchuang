@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from app.auth import router as auth_router
 from app.jobs import router as jobs_router
 from app.student import router as student_router
+from app.report import router as report_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -61,6 +62,7 @@ app.add_middleware(
 app.include_router(auth_router, prefix="/auth", tags=["用户认证模块"])
 app.include_router(jobs_router, prefix="", tags=["岗位模块"])
 app.include_router(student_router, tags=["学生画像模块"])
+app.include_router(report_router, prefix="", tags=["报告模块"])
 
 @app.get("/")
 async def root():

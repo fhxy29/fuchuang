@@ -46,7 +46,7 @@ async def extract_text_from_file(file_content: bytes, filename: str) -> str:
         return ""
 
 
-async def analyze_data_to_portrait(content_text: str) -> Tuple[dict, str, int, int]:
+async def analyze_data_to_portrait(content_text: str):
     """调用 AI 模型进行能力画像分析"""
     prompt = f"""
     你是一个资深人力资源以及简历分析专家。请分析以下候选人资料，并严格按 JSON 格式输出：
@@ -54,6 +54,8 @@ async def analyze_data_to_portrait(content_text: str) -> Tuple[dict, str, int, i
     2. score_completeness: 资料完整度评分 (0-100整数)。
     3. score_competitiveness: 综合竞争力评分 (0-100整数)。
     4. evaluation: 150字左右的综合评语以及建议。
+    5. certificates: 请从内容中精准提取所有证书名称与奖项，以str数组形式返回，无则返回空数组 []。
+    6.competencies: 请从经历和技能中提炼出核心硬技能和软能力，以str数组形式返回，无则返回空数组 []。
 
     资料内容：
     {content_text}
@@ -80,7 +82,9 @@ async def analyze_data_to_portrait(content_text: str) -> Tuple[dict, str, int, i
                 ai_result.get('scores', {}),
                 ai_result.get('evaluation', "评价生成失败"),
                 ai_result.get('score_completeness', 60),
-                ai_result.get('score_competitiveness', 60)
+                ai_result.get('score_competitiveness', 60),
+                ai_result.get('certificates', []),
+                ai_result.get('competencies', [])
             )
     except Exception as e:
         logger.exception("AI解析过程中发生了底层的异常：")
@@ -152,7 +156,7 @@ async def upload_resume(
 
     try:
         text = await extract_text_from_file(file_content, file.filename)
-        scores, evaluation, completeness, competitiveness = await analyze_data_to_portrait(text)
+        scores, evaluation, completeness, competitiveness, certificates, competencies = await analyze_data_to_portrait(text)
 
         db_data = {
             "title": file.filename,
@@ -160,7 +164,10 @@ async def upload_resume(
             "radar_scores": scores,
             "score_completeness": completeness,
             "score_competitiveness": competitiveness,
+            "certificates": certificates,
+            "competencies": competencies,
             "ai_evaluation": evaluation
+
         }
 
         new_profile_id = create_student_profile(user.user_id, db_data)
@@ -267,7 +274,7 @@ async def manual_entry(
             自我评价: {payload.self_evaluation}
             """
 
-        scores, evaluation, completeness, competitiveness = await analyze_data_to_portrait(text_content)
+        scores, evaluation, completeness, competitiveness, certs, comps = await analyze_data_to_portrait(text_content)
 
         # 生成带时间戳的唯一标题
         title_date = datetime.now().strftime("%m%d_%H%M%S")
@@ -277,7 +284,9 @@ async def manual_entry(
             "radar_scores": scores,
             "score_completeness": completeness,
             "score_competitiveness": competitiveness,
-            "ai_evaluation": evaluation
+            "ai_evaluation": evaluation,
+            "certificates": certs,
+            "competencies": comps
         }
 
         new_profile_id = create_student_profile(user.user_id, db_data)
