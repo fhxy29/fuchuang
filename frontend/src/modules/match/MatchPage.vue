@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">人岗匹配分析</h1>
-        <p class="page-subtitle">基于岗位要求画像与学生能力画像，输出基础要求、职业技能、职业素养和发展潜力四个维度的量化评分。</p>
+        <p class="page-subtitle">目标岗位与能力画像对接。</p>
       </div>
       <div class="status-pill">{{ hasProfileContext ? '可发起分析' : '请先生成能力画像' }}</div>
     </div>
@@ -178,23 +178,56 @@ async function generateAndOpenReport() {
   display: flex;
   gap: 12px;
   margin: 20px 0 14px;
+  flex-wrap: wrap;
 }
 
 .check-list,
 .insight-list {
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
   display: grid;
-  gap: 10px;
+  gap: 1px;
   line-height: 1.8;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+  list-style: none;
 }
 
 .check-list li {
   color: var(--muted);
+  padding: 12px 14px 12px 34px;
+  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent 24%);
+  position: relative;
+}
+
+.check-list li::before,
+.insight-list li::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 20px;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line-strong);
 }
 
 .check-list li.ready {
   color: var(--primary);
+}
+
+.check-list li.ready::before {
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 46%, transparent 54%);
+}
+
+.insight-list li {
+  position: relative;
+  padding: 12px 14px 12px 34px;
+  color: var(--muted-strong);
+  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent 24%);
 }
 
 .match-metrics {

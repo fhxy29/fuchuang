@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">职业规划报告中心</h1>
-        <p class="page-subtitle">从历史报告中切换当前版本，围绕 report_id 进行编辑保存，并对关键模块执行 AI 润色。</p>
+        <p class="page-subtitle">报告编辑、导出、AI 润色。</p>
       </div>
       <div class="page-header__actions">
         <div class="status-pill">{{ pageDirty ? '报告待保存' : '报告已同步' }}</div>
@@ -16,7 +16,6 @@
         <div class="history-panel__head">
           <div>
             <h2 class="section-title">历史报告</h2>
-            <p class="history-panel__subtitle">查看历史生成结果，快速切换到对应报告详情。</p>
           </div>
           <el-button type="primary" plain @click="router.push('/match')">新建报告</el-button>
         </div>
@@ -34,7 +33,7 @@
 
         <el-empty
           v-else-if="!reportStore.history.length"
-          description="当前还没有历史报告，请先完成人岗匹配并生成一份正式报告。"
+          description="暂无报告"
         >
           <el-button type="primary" @click="router.push('/match')">前往人岗匹配</el-button>
         </el-empty>
@@ -71,7 +70,7 @@
       </aside>
 
       <section class="report-main">
-        <el-empty v-if="!activeReportId && !editableReport" description="当前没有可查看的报告，请先在人岗匹配页生成一份报告。">
+        <el-empty v-if="!activeReportId && !editableReport" description="暂无报告">
           <el-button type="primary" @click="router.push('/match')">前往人岗匹配</el-button>
         </el-empty>
 
@@ -486,8 +485,18 @@ function appendCareerPath() {
 .report-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  gap: 20px;
+  gap: 1px;
   align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.report-layout > .section-card,
+.report-layout > .report-main {
+  border: 0;
+  border-radius: 0;
 }
 
 .history-panel {
@@ -517,13 +526,17 @@ function appendCareerPath() {
 
 .history-list {
   display: grid;
-  gap: 12px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
 }
 
 .history-item {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  border: 0;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-elevated) 86%, transparent 14%);
   padding: 16px;
   display: grid;
@@ -540,9 +553,8 @@ function appendCareerPath() {
 
 .history-item:hover,
 .history-item:focus-visible {
-  transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--primary) 50%, var(--line));
-  box-shadow: var(--shadow-soft);
+  box-shadow: inset 2px 0 0 var(--primary);
   outline: none;
 }
 
@@ -551,7 +563,7 @@ function appendCareerPath() {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent 58%),
     color-mix(in srgb, var(--bg-elevated) 90%, transparent 10%);
-  box-shadow: var(--shadow-soft);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .history-item__head {
@@ -580,6 +592,11 @@ function appendCareerPath() {
 .report-main {
   display: grid;
   gap: 20px;
+  min-width: 0;
+  padding: 22px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-panel-strong) 76%, transparent 24%), color-mix(in srgb, var(--bg-panel) 72%, transparent 28%)),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 6%, transparent 94%), transparent 42%);
 }
 
 .actions {
@@ -600,14 +617,18 @@ function appendCareerPath() {
 .dimension-grid,
 .path-list {
   display: grid;
-  gap: 14px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
 }
 
 .dimension-card,
 .path-card {
   padding: 18px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
+  border-radius: 0;
+  border: 0;
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
   display: grid;
   gap: 12px;

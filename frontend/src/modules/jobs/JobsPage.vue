@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">岗位探索</h1>
-        <p class="page-subtitle">按岗位类别查看薪资区间、行业分布和在招热度，再进入详情看板查看岗位画像、职业图谱和真实招聘信息。</p>
+        <p class="page-subtitle">岗位类别、薪资、热度。</p>
       </div>
       <div class="status-pill">岗位类别 {{ jobsStore.total }}</div>
     </div>
@@ -41,9 +41,9 @@
           <span v-for="tag in job.tags" :key="tag" class="tag">{{ tag }}</span>
         </div>
         <div class="job-card__meta">
-          <span>类别画像</span>
-          <span>职业图谱</span>
-          <span>招聘列表</span>
+          <span>画像</span>
+          <span>路径</span>
+          <span>招聘</span>
         </div>
         <div class="job-card__actions">
           <el-button @click.stop="openDetail(job.id)">查看详情</el-button>
@@ -88,23 +88,27 @@ onMounted(fetchJobs);
 .job-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 18px;
+  gap: 1px;
   margin-top: 20px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .job-card {
   position: relative;
   overflow: hidden;
   padding: 24px;
-  border-radius: 24px;
+  border-radius: 0;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 76%, transparent 24%), color-mix(in srgb, var(--bg-panel-strong) 88%, transparent 12%)),
-    radial-gradient(circle at top right, color-mix(in srgb, var(--secondary) 12%, transparent 88%), transparent 40%);
-  border: 1px solid var(--line);
+    linear-gradient(90deg, color-mix(in srgb, var(--secondary) 12%, transparent 88%), transparent 40%);
+  border: 0;
   display: grid;
   gap: 16px;
   cursor: pointer;
-  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  transition: background var(--transition-base), box-shadow var(--transition-base);
 }
 
 .job-card::before {
@@ -116,9 +120,10 @@ onMounted(fetchJobs);
 }
 
 .job-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-glow);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 12%, transparent 88%), transparent 62%),
+    color-mix(in srgb, var(--bg-elevated) 86%, transparent 14%);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .job-card:focus-visible {
@@ -160,7 +165,7 @@ onMounted(fetchJobs);
   align-items: baseline;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 18px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--primary) 10%, transparent 90%);
   border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent 82%);
 }

@@ -26,7 +26,7 @@ const time = computed(() => new Date(props.message.timestamp).toLocaleTimeString
   position: relative;
   max-width: 82%;
   padding: 18px;
-  border-radius: 24px;
+  border-radius: var(--radius-md);
   display: grid;
   gap: 10px;
   border: 1px solid transparent;

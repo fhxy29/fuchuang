@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">AI 职业咨询</h1>
-        <p class="page-subtitle">连接真实会话列表与消息历史，支持连续追问职业方向、简历优化和岗位准备策略。</p>
+        <p class="page-subtitle">会话、追问、策略。</p>
       </div>
       <div class="status-pill">{{ agentStore.state === 'loading' ? '正在流式回复' : '会话在线' }}</div>
     </div>
@@ -13,7 +13,6 @@
         <div class="session-panel__head">
           <div>
             <h2 class="section-title">历史会话</h2>
-            <p class="session-panel__subtitle">选择历史会话继续追问，也可以直接开启一条新对话。</p>
           </div>
           <el-button type="primary" plain :loading="agentStore.sessionsState === 'loading'" @click="handleCreateSession">新建对话</el-button>
         </div>
@@ -22,7 +21,7 @@
 
         <el-skeleton v-if="agentStore.sessionsState === 'loading' && !agentStore.sessions.length" :rows="6" animated />
 
-        <el-empty v-else-if="!agentStore.sessions.length" description="当前还没有任何 AI 会话。" />
+        <el-empty v-else-if="!agentStore.sessions.length" description="暂无会话" />
 
         <div v-else class="session-list">
           <button
@@ -61,7 +60,7 @@
           <div v-else-if="agentStore.messages.length" class="chat-list">
             <ChatBubble v-for="message in agentStore.messages" :key="message.id" :message="message" />
           </div>
-          <el-empty v-else description="当前会话还没有消息，先向 AI 职业顾问提一个问题。" />
+          <el-empty v-else description="暂无消息" />
         </section>
 
         <section class="section-card composer-panel">
@@ -165,8 +164,18 @@ async function handleDeleteSession(sessionId: string) {
 .agent-layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
-  gap: 20px;
+  gap: 1px;
   align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.agent-layout > .section-card,
+.agent-layout > .chat-stack {
+  border: 0;
+  border-radius: 0;
 }
 
 .session-panel {
@@ -191,13 +200,17 @@ async function handleDeleteSession(sessionId: string) {
 
 .session-list {
   display: grid;
-  gap: 12px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
 }
 
 .session-item {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  border: 0;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-elevated) 86%, transparent 14%);
   padding: 16px;
   display: grid;
@@ -214,9 +227,8 @@ async function handleDeleteSession(sessionId: string) {
 
 .session-item:hover,
 .session-item:focus-visible {
-  transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--primary) 50%, var(--line));
-  box-shadow: var(--shadow-soft);
+  box-shadow: inset 2px 0 0 var(--primary);
   outline: none;
 }
 
@@ -225,7 +237,7 @@ async function handleDeleteSession(sessionId: string) {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent 58%),
     color-mix(in srgb, var(--bg-elevated) 90%, transparent 10%);
-  box-shadow: var(--shadow-soft);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .session-item__head {
@@ -246,7 +258,13 @@ async function handleDeleteSession(sessionId: string) {
 
 .chat-stack {
   display: grid;
-  gap: 20px;
+  gap: 1px;
+  background: var(--line);
+}
+
+.chat-stack > .section-card {
+  border: 0;
+  border-radius: 0;
 }
 
 .chat-panel {
@@ -259,7 +277,7 @@ async function handleDeleteSession(sessionId: string) {
   gap: 10px;
   margin-bottom: 18px;
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg-elevated) 72%, transparent 28%);
   border: 1px solid var(--line-soft);
   color: var(--muted-strong);

@@ -1,14 +1,14 @@
 <template>
   <div class="glass-panel upload-card fade-slide">
     <div class="upload-card__copy">
-      <h3>上传简历以启动能力解析</h3>
-      <p>支持 PDF / Word，系统会自动提取经历、技能、证书与能力维度，随后进入能力画像页面。</p>
+      <h3>简历输入</h3>
+      <p>支持简历文件</p>
     </div>
 
     <label class="upload-card__dropzone">
       <input class="upload-card__input" type="file" accept=".pdf,.doc,.docx" @change="handleChange" />
       <div class="upload-card__title">{{ file ? file.name : '拖拽或点击选择简历文件' }}</div>
-      <div class="soft-text">{{ file ? formatSize(file.size) : '建议上传最近一次求职版本，便于能力拆解更准确。' }}</div>
+      <div class="soft-text">{{ file ? formatSize(file.size) : '最新求职版本' }}</div>
     </label>
   </div>
 </template>
@@ -42,12 +42,16 @@ function formatSize(size: number) {
 .upload-card {
   padding: 32px;
   display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
   gap: 24px;
+  align-items: stretch;
 }
 
 .upload-card__copy h3 {
   margin: 0 0 12px;
-  font-size: 28px;
+  font-size: 36px;
+  line-height: 1;
+  text-transform: uppercase;
   color: var(--text-strong);
 }
 
@@ -61,11 +65,11 @@ function formatSize(size: number) {
   display: grid;
   gap: 14px;
   padding: 28px;
-  border-radius: 24px;
+  border-radius: var(--radius-md);
   border: 1px dashed color-mix(in srgb, var(--primary) 36%, transparent 64%);
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 76%, transparent 24%), color-mix(in srgb, var(--bg-panel-strong) 88%, transparent 12%)),
-    radial-gradient(circle at top right, color-mix(in srgb, var(--primary) 12%, transparent 88%), transparent 36%);
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 12%, transparent 88%), transparent 36%);
   cursor: pointer;
   transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
 }
@@ -84,5 +88,11 @@ function formatSize(size: number) {
 
 .upload-card__input {
   display: none;
+}
+
+@media (max-width: 760px) {
+  .upload-card {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">AI 能力大屏</h1>
-        <p class="page-subtitle">围绕完整度、竞争力、7 维雷达评分和 AI 评语，快速把这一份画像看透。</p>
+        <p class="page-subtitle">评分、雷达、AI 评语。</p>
       </div>
       <div class="page-header__actions">
         <div class="status-pill">画像编号 {{ route.params.profileId }}</div>
@@ -42,7 +42,6 @@
           <div class="evaluation-card__avatar">AI</div>
           <div>
             <h2 class="section-title">AI 导师评语</h2>
-            <p class="soft-text">系统会结合教育背景、经历密度与能力维度，对当前画像给出综合判断。</p>
           </div>
           <div class="evaluation-card__typing">{{ typedEvaluation }}</div>
         </section>
@@ -139,7 +138,7 @@ onBeforeUnmount(() => {
 
 .gauge-card {
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
   display: grid;
@@ -165,7 +164,7 @@ onBeforeUnmount(() => {
 .evaluation-card__avatar {
   width: 74px;
   height: 74px;
-  border-radius: 24px;
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   color: var(--text-strong);
@@ -178,7 +177,7 @@ onBeforeUnmount(() => {
 .evaluation-card__typing {
   min-height: 320px;
   padding: 20px 22px;
-  border-radius: 24px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 80%, transparent 20%), color-mix(in srgb, var(--bg-panel-strong) 90%, transparent 10%));
   color: var(--muted-strong);

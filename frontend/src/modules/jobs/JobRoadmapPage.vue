@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">{{ jobsStore.profile?.title ?? jobsStore.currentCategory?.title ?? '岗位详情看板' }}</h1>
-        <p class="page-subtitle">{{ jobsStore.profile?.description ?? '正在加载岗位画像、职业图谱和招聘信息...' }}</p>
+        <p class="page-subtitle">{{ jobsStore.profile?.description ?? '加载中...' }}</p>
       </div>
       <div class="page-header__actions">
         <div class="status-pill">在招岗位 {{ jobsStore.currentCategory?.activePostingsCount ?? jobsStore.postingsTotal }}</div>
@@ -17,7 +17,6 @@
           <div class="card-head">
             <div>
               <h2 class="section-title">岗位画像</h2>
-              <p class="soft-text">AI 提炼岗位能力特征、关键技能结构与学习重点。</p>
             </div>
             <div class="tag-list">
               <span v-for="tag in jobsStore.currentCategory?.tags ?? []" :key="tag" class="tag">{{ tag }}</span>
@@ -64,7 +63,6 @@
           <div class="card-head">
             <div>
               <h2 class="section-title">职业图谱</h2>
-              <p class="soft-text">展示当前岗位的成长方向、相邻转岗路径和行动建议。</p>
             </div>
           </div>
 
@@ -77,7 +75,6 @@
         <div class="card-head">
           <div>
             <h2 class="section-title">招聘列表</h2>
-            <p class="soft-text">按岗位类别查看当前招聘样本，便于理解市场需求和公司画像。</p>
           </div>
           <div class="status-pill">共 {{ jobsStore.postingsTotal }} 条</div>
         </div>
@@ -168,12 +165,23 @@ watch(
 .job-board {
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.9fr);
-  gap: 20px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.job-board > .section-card,
+.job-board__main > .section-card {
+  border: 0;
+  border-radius: 0;
 }
 
 .job-board__main {
   display: grid;
-  gap: 20px;
+  gap: 1px;
+  background: var(--line);
 }
 
 .page-header__actions {
@@ -194,8 +202,18 @@ watch(
 .profile-layout {
   display: grid;
   grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.1fr);
-  gap: 20px;
+  gap: 1px;
   align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.profile-layout > * {
+  min-height: 100%;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent 28%);
 }
 
 .profile-insight {
@@ -205,10 +223,10 @@ watch(
 
 .profile-callout {
   padding: 18px 20px;
-  border-radius: 22px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: linear-gradient(180deg, color-mix(in srgb, var(--bg-elevated) 84%, transparent 16%), color-mix(in srgb, var(--primary) 8%, transparent 92%));
-  box-shadow: var(--shadow-soft);
+  box-shadow: none;
 }
 
 .profile-callout p {
@@ -226,7 +244,16 @@ watch(
 .detail-group--columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.detail-group--columns > div {
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent 24%);
 }
 
 .detail-list {
@@ -245,21 +272,26 @@ watch(
 
 .posting-list {
   display: grid;
-  gap: 14px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .posting-card {
   padding: 18px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
+  border-radius: 0;
+  border: 0;
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
-  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  transition: background var(--transition-base), box-shadow var(--transition-base);
 }
 
 .posting-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-soft);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 10%, transparent 90%), transparent 62%),
+    color-mix(in srgb, var(--bg-elevated) 88%, transparent 12%);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .posting-card__head,

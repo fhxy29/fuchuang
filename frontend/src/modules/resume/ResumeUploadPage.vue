@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">简历上传与解析</h1>
-        <p class="page-subtitle">上传 PDF 简历后，系统会直接生成新的画像记录，并跳转到对应的能力大屏查看解析结果。</p>
+        <p class="page-subtitle">上传后进入能力大屏。</p>
       </div>
       <div class="status-pill">支持 PDF 简历</div>
     </div>
@@ -24,19 +24,19 @@
     />
 
     <section class="section-card upload-tip">
-      <h2 class="section-title">上传后会发生什么</h2>
+      <h2 class="section-title">处理流程</h2>
       <div class="upload-tip__list">
         <div class="upload-tip__item">
-          <strong>1. 提取履历内容</strong>
-          <span>解析教育背景、技能关键词、项目经历和实习记录。</span>
+          <strong>01 提取</strong>
+          <span>经历 / 技能 / 项目</span>
         </div>
         <div class="upload-tip__item">
-          <strong>2. 生成画像评分</strong>
-          <span>产出完整度、竞争力与 7 维雷达图评分，沉淀为新的画像记录。</span>
+          <strong>02 评分</strong>
+          <span>完整度 / 竞争力 / 七维雷达</span>
         </div>
         <div class="upload-tip__item">
-          <strong>3. 进入能力大屏</strong>
-          <span>自动跳转到该份画像详情页，继续查看 AI 评语与后续建议。</span>
+          <strong>03 进入</strong>
+          <span>能力大屏</span>
         </div>
       </div>
     </section>
@@ -102,15 +102,20 @@ async function startUpload() {
 
 .upload-tip__list {
   display: grid;
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .upload-tip__item {
   display: grid;
   gap: 6px;
   padding: 16px 18px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
+  border-radius: 0;
+  border: 0;
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
 }
 
@@ -126,6 +131,10 @@ async function startUpload() {
 @media (max-width: 640px) {
   .actions {
     flex-direction: column;
+  }
+
+  .upload-tip__list {
+    grid-template-columns: 1fr;
   }
 }
 </style>

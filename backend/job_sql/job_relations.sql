@@ -227,7 +227,6 @@ INSERT INTO public.job_relations VALUES (136, 2, 48, 'HORIZONTAL', 'BD经理横�
 -- Name: job_relations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
 --
 
-SELECT pg_catalog.setval('public.job_relations_id_seq', (SELECT max(id) FROM job_relations));
 
 
 --

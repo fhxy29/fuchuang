@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">个人档案工作台</h1>
-        <p class="page-subtitle">查看历史画像记录，选择上传 PDF 或手动录入履历，快速生成新的 AI 能力画像。</p>
+        <p class="page-subtitle">画像历史与新建入口。</p>
       </div>
       <div class="status-pill">历史画像 {{ profileStore.historyTotal }}</div>
     </div>
@@ -13,7 +13,6 @@
         <div class="history-panel__head">
           <div>
             <h2 class="section-title">历史记录区</h2>
-            <p class="soft-text">按生成时间管理每一份画像，点击后进入能力大屏。</p>
           </div>
           <el-button text @click="refreshHistory">刷新</el-button>
         </div>
@@ -56,21 +55,20 @@
       <section class="create-panel">
         <div class="section-card create-panel__hero">
           <span class="status-pill">创建新画像</span>
-          <h2>选择一种输入方式，交给系统生成新的能力画像。</h2>
-          <p>无论是已有简历，还是暂时只想手动梳理经历，都可以在这里快速建立一份新的画像记录。</p>
+          <h2>选择输入方式。</h2>
         </div>
 
         <div class="create-grid">
           <button type="button" class="create-card" @click="uploadDialogVisible = true">
             <span class="create-card__icon">PDF</span>
-            <strong>上传简历 PDF 智能解析</strong>
-            <p>上传简历后直接调用 AI 解析接口，自动生成画像记录与能力评分。</p>
+            <strong>上传简历</strong>
+            <p>AI 解析</p>
           </button>
 
           <button type="button" class="create-card create-card--manual" @click="router.push('/profile/manual-entry')">
             <span class="create-card__icon">表单</span>
-            <strong>暂无简历？手动录入履历</strong>
-            <p>通过结构化动态表单录入教育、技能、项目与自我评价，再由 AI 生成画像。</p>
+            <strong>手动录入</strong>
+            <p>结构化履历</p>
           </button>
         </div>
       </section>
@@ -164,7 +162,17 @@ onMounted(refreshHistory);
 .profile-workbench {
   display: grid;
   grid-template-columns: minmax(300px, 0.92fr) minmax(0, 1.28fr);
-  gap: 20px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.profile-workbench > .section-card,
+.profile-workbench > .create-panel {
+  border: 0;
+  border-radius: 0;
 }
 
 .history-panel {
@@ -183,26 +191,31 @@ onMounted(refreshHistory);
 
 .history-list {
   display: grid;
-  gap: 12px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
 }
 
 .history-card {
   padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 20px;
+  border: 0;
+  border-radius: 0;
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
   cursor: pointer;
   text-align: left;
   color: inherit;
   display: grid;
   gap: 12px;
-  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  transition: background var(--transition-base), box-shadow var(--transition-base);
 }
 
 .history-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-soft);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 10%, transparent 90%), transparent 64%),
+    color-mix(in srgb, var(--bg-elevated) 88%, transparent 12%);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .history-card__head,
@@ -218,7 +231,7 @@ onMounted(refreshHistory);
   align-items: center;
   justify-content: center;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 700;
 }
@@ -245,7 +258,13 @@ onMounted(refreshHistory);
 
 .create-panel {
   display: grid;
-  gap: 20px;
+  gap: 1px;
+  background: var(--line);
+}
+
+.create-panel > .section-card {
+  border: 0;
+  border-radius: 0;
 }
 
 .create-panel__hero {
@@ -261,57 +280,53 @@ onMounted(refreshHistory);
 .create-panel__hero h2 {
   margin-top: 18px;
   color: var(--text-strong);
-  font-size: clamp(28px, 3vw, 36px);
-  line-height: 1.18;
-  letter-spacing: -0.03em;
-}
-
-.create-panel__hero p {
-  margin-top: 14px;
-  max-width: 720px;
-  color: var(--muted);
-  line-height: 1.9;
+  font-size: clamp(42px, 5vw, 76px);
+  line-height: 0.96;
+  letter-spacing: 0;
+  text-transform: uppercase;
 }
 
 .create-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .create-card {
   padding: 28px;
   min-height: 260px;
-  border: 1px solid var(--line);
-  border-radius: 28px;
+  border: 0;
+  border-radius: 0;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg-panel-strong) 84%, transparent 16%), color-mix(in srgb, var(--bg-elevated) 94%, transparent 6%)),
-    radial-gradient(circle at top right, color-mix(in srgb, var(--primary) 18%, transparent 82%), transparent 34%);
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 18%, transparent 82%), transparent 34%);
   text-align: left;
   color: inherit;
   cursor: pointer;
   display: grid;
   align-content: start;
   gap: 16px;
-  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  transition: background var(--transition-base), box-shadow var(--transition-base);
 }
 
 .create-card--manual {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--bg-panel-strong) 84%, transparent 16%), color-mix(in srgb, var(--bg-elevated) 94%, transparent 6%)),
-    radial-gradient(circle at top right, color-mix(in srgb, var(--secondary) 18%, transparent 82%), transparent 34%);
+    linear-gradient(90deg, color-mix(in srgb, var(--secondary) 18%, transparent 82%), transparent 34%);
 }
 
 .create-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-glow);
+  box-shadow: inset 2px 0 0 var(--primary);
 }
 
 .create-card__icon {
   width: 72px;
   height: 72px;
-  border-radius: 22px;
+  border-radius: var(--radius-md);
   display: inline-grid;
   place-items: center;
   color: var(--text-strong);
@@ -323,7 +338,7 @@ onMounted(refreshHistory);
 
 .create-card strong {
   color: var(--text-strong);
-  font-size: 22px;
+  font-size: 26px;
   line-height: 1.35;
 }
 
