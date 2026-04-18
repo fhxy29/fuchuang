@@ -93,10 +93,14 @@
             </div>
             <div class="posting-card__meta">
               <span>{{ posting.industry }}</span>
-              <span>{{ posting.companyType }}</span>
+              <span>{{ posting.companyType ?? '企业性质待补充' }}</span>
               <span>{{ posting.companySize }}</span>
             </div>
-            <p>{{ posting.description }}</p>
+            <p>{{ posting.jobDescription }}</p>
+            <div class="posting-card__company">
+              <div class="soft-text">公司简介</div>
+              <p>{{ posting.companyDescription }}</p>
+            </div>
             <div class="posting-card__foot">
               <span class="soft-text">岗位编号 {{ posting.jobCode }}</span>
               <el-button text type="primary" @click="router.push({ path: '/match', query: { jobId: jobsStore.currentCategoryId } })">用于匹配</el-button>
@@ -287,6 +291,14 @@ watch(
 .posting-card p {
   color: var(--muted);
   line-height: 1.8;
+}
+
+.posting-card__company {
+  margin-top: 12px;
+}
+
+.posting-card__company .soft-text {
+  margin-bottom: 6px;
 }
 
 .posting-card__foot {

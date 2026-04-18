@@ -2,190 +2,586 @@
   <div class="fade-slide">
     <div class="page-header">
       <div>
-        <h1 class="page-title">职业规划成长报告</h1>
-        <p class="page-subtitle">将匹配结果转化为可编辑报告，支持 AI 润色、结构检查和导出下载，方便持续复盘与求职准备。</p>
+        <h1 class="page-title">职业规划报告中心</h1>
+        <p class="page-subtitle">从历史报告中切换当前版本，围绕 report_id 进行编辑保存，并对关键模块执行 AI 润色。</p>
       </div>
-      <div class="status-pill">{{ reportStore.dirty ? '草稿已修改' : '草稿已保存' }}</div>
+      <div class="page-header__actions">
+        <div class="status-pill">{{ pageDirty ? '报告待保存' : '报告已同步' }}</div>
+        <div v-if="activeReportId" class="status-pill">报告编号 {{ activeReportId }}</div>
+      </div>
     </div>
 
-    <el-empty v-if="!editableDraft" description="当前没有可展示的报告草稿，请先完成一次人岗匹配。">
-      <el-button type="primary" @click="router.push('/match')">前往人岗匹配</el-button>
-    </el-empty>
+    <div class="report-layout">
+      <aside class="section-card history-panel">
+        <div class="history-panel__head">
+          <div>
+            <h2 class="section-title">历史报告</h2>
+            <p class="history-panel__subtitle">查看历史生成结果，快速切换到对应报告详情。</p>
+          </div>
+          <el-button type="primary" plain @click="router.push('/match')">新建报告</el-button>
+        </div>
 
-    <template v-else>
-      <div class="actions">
-        <el-button type="primary" :loading="reportStore.state === 'loading'" @click="handlePolish">AI 润色</el-button>
-        <el-button @click="handleCheck">完整性检查</el-button>
-        <el-button @click="saveDraft">保存当前草稿</el-button>
-        <el-button @click="handleExport">导出报告</el-button>
-      </div>
+        <el-alert
+          v-if="reportStore.historyErrorMessage"
+          class="history-panel__alert"
+          :title="reportStore.historyErrorMessage"
+          type="error"
+          :closable="false"
+          show-icon
+        />
 
-      <div class="two-column">
-        <section class="section-card">
-          <h2 class="section-title">基础结论</h2>
-          <div class="form-stack">
-            <el-input v-model="editableDraft.title" placeholder="报告标题" />
-            <el-input v-model="editableDraft.targetJob" placeholder="目标岗位" />
-            <el-input v-model="editableDraft.summary" type="textarea" :rows="4" placeholder="职业规划摘要" />
-            <el-input v-model="editableDraft.industryTrend" type="textarea" :rows="4" placeholder="行业趋势分析" />
-            <el-input v-model="editableDraft.matchConclusion" type="textarea" :rows="4" placeholder="匹配结论" />
+        <el-skeleton v-if="reportStore.historyState === 'loading' && !reportStore.history.length" :rows="6" animated />
+
+        <el-empty
+          v-else-if="!reportStore.history.length"
+          description="当前还没有历史报告，请先完成人岗匹配并生成一份正式报告。"
+        >
+          <el-button type="primary" @click="router.push('/match')">前往人岗匹配</el-button>
+        </el-empty>
+
+        <div v-else class="history-list">
+          <button
+            v-for="item in reportStore.history"
+            :key="item.reportId"
+            type="button"
+            class="history-item"
+            :class="{ 'history-item--active': item.reportId === activeReportId }"
+            @click="openReport(item.reportId)"
+          >
+            <div class="history-item__head">
+              <strong>{{ item.reportName }}</strong>
+              <span class="history-item__score">{{ item.overallScore }} 分</span>
+            </div>
+            <div class="history-item__meta">{{ item.targetCategoryName }}</div>
+            <div class="history-item__time">{{ item.createdAt }}</div>
+          </button>
+        </div>
+
+        <div v-if="reportStore.historyTotal > reportStore.historyLimit" class="history-pagination">
+          <el-pagination
+            layout="prev, pager, next"
+            :current-page="reportStore.historyPage"
+            :page-size="reportStore.historyLimit"
+            :total="reportStore.historyTotal"
+            background
+            small
+            @current-change="handleHistoryPageChange"
+          />
+        </div>
+      </aside>
+
+      <section class="report-main">
+        <el-empty v-if="!activeReportId && !editableReport" description="当前没有可查看的报告，请先在人岗匹配页生成一份报告。">
+          <el-button type="primary" @click="router.push('/match')">前往人岗匹配</el-button>
+        </el-empty>
+
+        <el-skeleton v-else-if="reportStore.reportState === 'loading' && !editableReport" :rows="10" animated />
+
+        <template v-else-if="editableReport">
+          <el-alert
+            v-if="reportStore.reportErrorMessage"
+            class="page-alert"
+            :title="reportStore.reportErrorMessage"
+            type="error"
+            :closable="false"
+            show-icon
+          />
+
+          <div class="actions">
+            <el-button type="primary" :loading="reportStore.reportState === 'loading'" @click="saveReport">保存当前报告</el-button>
+            <el-button :loading="exportingFormat === 'pdf'" @click="handleExport('pdf')">导出 PDF</el-button>
+            <el-button :loading="exportingFormat === 'docx'" @click="handleExport('docx')">导出 DOCX</el-button>
+            <el-button :loading="reportStore.reportState === 'loading'" @click="reloadReport">重新拉取详情</el-button>
+            <el-button @click="router.push('/match')">返回匹配分析</el-button>
           </div>
 
-          <h2 class="section-title">成长路径</h2>
-          <EditableTagList :items="editableDraft.growthPath" placeholder="补充成长阶段" @add="editableDraft.growthPath.push($event)" @remove="editableDraft.growthPath.splice($event, 1)" />
-
-          <h2 class="section-title">评估指标</h2>
-          <EditableTagList :items="editableDraft.evaluationMetrics" placeholder="补充评估指标" @add="editableDraft.evaluationMetrics.push($event)" @remove="editableDraft.evaluationMetrics.splice($event, 1)" />
-        </section>
-
-        <section class="section-card">
-          <h2 class="section-title">行动计划</h2>
-          <div class="plan-grid">
-            <ActionPlanCard v-for="item in editableDraft.milestones" :key="`${item.phase}-${item.timeline}`" :milestone="item" />
+          <div class="metric-grid report-metrics">
+            <div class="metric-card">
+              <div class="metric-card__label">综合匹配度</div>
+              <div class="metric-card__value">{{ editableReport.matchAnalysis.overallScore }}</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-card__label">目标岗位编号</div>
+              <div class="metric-card__value report-metrics__value">{{ editableReport.targetCategoryId }}</div>
+            </div>
           </div>
 
-          <div class="milestone-form">
-            <el-input v-model="milestoneDraft.phase" placeholder="阶段，例如 短期" />
-            <el-input v-model="milestoneDraft.timeline" placeholder="时间周期" />
-            <el-input v-model="milestoneDraft.focus" type="textarea" :rows="3" placeholder="阶段重点" />
-            <el-input v-model="milestoneDraft.deliverable" type="textarea" :rows="3" placeholder="阶段产出" />
-            <el-button @click="appendMilestone">添加行动计划</el-button>
+          <div class="two-column">
+            <section class="section-card">
+              <h2 class="section-title">四维匹配分析</h2>
+              <div class="dimension-grid">
+                <article v-for="item in dimensionCards" :key="item.key" class="dimension-card">
+                  <div class="dimension-card__head">
+                    <strong>{{ item.label }}</strong>
+                    <el-input-number v-model="item.model.score" :min="0" :max="100" />
+                  </div>
+                  <el-input v-model="item.model.analysis" type="textarea" :rows="4" placeholder="填写该维度的优势与契合分析" />
+                  <el-input v-model="item.model.gap" type="textarea" :rows="4" placeholder="填写该维度的差距与不足" />
+                </article>
+              </div>
+            </section>
+
+            <section class="section-card">
+              <div class="section-head">
+                <h2 class="section-title">职业路径</h2>
+                <el-button text @click="appendCareerPath">新增阶段</el-button>
+              </div>
+              <div class="path-list">
+                <article v-for="(item, index) in editableReport.careerPath" :key="`${item.stageEnum}-${index}`" class="path-card">
+                  <div class="path-card__head">
+                    <strong>阶段 {{ index + 1 }}</strong>
+                    <el-button text type="danger" @click="editableReport.careerPath.splice(index, 1)">删除</el-button>
+                  </div>
+                  <div class="path-grid">
+                    <el-select v-model="item.stageEnum" placeholder="阶段枚举">
+                      <el-option v-for="option in stageOptions" :key="option" :label="option" :value="option" />
+                    </el-select>
+                    <el-input v-model="item.stageName" placeholder="阶段名称" />
+                    <el-input v-model="item.timeline" placeholder="时间范围" />
+                  </div>
+                  <el-input v-model="item.coreObjective" type="textarea" :rows="4" placeholder="核心目标" />
+                </article>
+              </div>
+            </section>
           </div>
 
-          <h2 class="section-title">检查结果</h2>
-          <div v-if="reportStore.missingItems.length" class="check-panel">
-            <div v-for="item in reportStore.missingItems" :key="item" class="check-item">{{ item }}</div>
+          <div class="two-column">
+            <section class="section-card">
+              <div class="section-head">
+                <h2 class="section-title">行动计划</h2>
+                <el-button
+                  type="primary"
+                  plain
+                  :loading="reportStore.reportState === 'loading'"
+                  @click="polishActionPlan"
+                >
+                  AI 润色行动计划
+                </el-button>
+              </div>
+
+              <el-alert
+                v-if="polishAlert"
+                class="page-alert"
+                :title="polishAlert.title"
+                :description="polishAlert.description"
+                :type="polishAlert.type"
+                :closable="false"
+                show-icon
+              />
+
+              <h2 class="section-title">短期行动计划</h2>
+              <EditableTagList
+                :items="editableReport.actionPlan.shortTerm"
+                placeholder="补充短期行动项"
+                @add="editableReport.actionPlan.shortTerm.push($event)"
+                @remove="editableReport.actionPlan.shortTerm.splice($event, 1)"
+              />
+
+              <h2 class="section-title">中期行动计划</h2>
+              <EditableTagList
+                :items="editableReport.actionPlan.midTerm"
+                placeholder="补充中期行动项"
+                @add="editableReport.actionPlan.midTerm.push($event)"
+                @remove="editableReport.actionPlan.midTerm.splice($event, 1)"
+              />
+            </section>
+
+            <section class="section-card">
+              <h2 class="section-title">评估指标</h2>
+              <EditableTagList
+                :items="editableReport.actionPlan.evaluationMetrics"
+                placeholder="补充评估指标"
+                @add="editableReport.actionPlan.evaluationMetrics.push($event)"
+                @remove="editableReport.actionPlan.evaluationMetrics.splice($event, 1)"
+              />
+            </section>
           </div>
-          <el-empty v-else description="暂未发现缺失项，报告结构完整。" />
-        </section>
-      </div>
-    </template>
+        </template>
+      </section>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { ElMessage } from 'element-plus';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import EditableTagList from '@/components/EditableTagList.vue';
-import ActionPlanCard from './ActionPlanCard.vue';
-import { useMatchStore } from '@/stores/match';
-import { useProfileStore } from '@/stores/profile';
 import { useReportStore } from '@/stores/report';
-import type { CareerReport } from '@/types/domain';
+import type { ReportDetail, ReportDimensionAnalysis, ReportExportFormat, ReportPolishResult, ReportStageEnum } from '@/types/domain';
 
 const router = useRouter();
-const profileStore = useProfileStore();
-const matchStore = useMatchStore();
+const route = useRoute();
 const reportStore = useReportStore();
 const syncing = ref(true);
-const latestHistoryItem = computed(() => profileStore.history[0] ?? null);
+const pageDirty = ref(false);
+const editableReport = ref<ReportDetail | null>(null);
+const exportingFormat = ref<ReportExportFormat | ''>('');
+const stageOptions: ReportStageEnum[] = ['ENTRY', 'SENIOR', 'EXPERT'];
 
-onMounted(async () => {
-  if (!profileStore.history.length) {
-    await profileStore.fetchHistory().catch(() => null);
+const activeReportId = computed(() => {
+  const routeReportId = route.query.reportId;
+  if (typeof routeReportId === 'string' && routeReportId) {
+    return routeReportId;
   }
-
-  const targetProfileId = profileStore.selectedProfileId || latestHistoryItem.value?.profileId;
-  if (!profileStore.detail && targetProfileId) {
-    await profileStore.fetchProfileDetail(targetProfileId).catch(() => null);
-  }
-
-  if (!reportStore.draft) {
-    reportStore.ensureDraft(profileStore.detail, matchStore.result, latestHistoryItem.value?.title);
-  }
+  return reportStore.currentReportId || '';
 });
 
-const editableDraft = ref<CareerReport | null>(null);
+const dimensionCards = computed(() => {
+  if (!editableReport.value) {
+    return [];
+  }
 
-const milestoneDraft = reactive({
-  phase: '',
-  timeline: '',
-  focus: '',
-  deliverable: ''
+  return [
+    {
+      key: 'basicRequirements',
+      label: '基础要求',
+      model: editableReport.value.matchAnalysis.dimensions.basicRequirements
+    },
+    {
+      key: 'professionalSkills',
+      label: '职业技能',
+      model: editableReport.value.matchAnalysis.dimensions.professionalSkills
+    },
+    {
+      key: 'professionalQuality',
+      label: '职业素养',
+      model: editableReport.value.matchAnalysis.dimensions.professionalQuality
+    },
+    {
+      key: 'developmentPotential',
+      label: '发展潜力',
+      model: editableReport.value.matchAnalysis.dimensions.developmentPotential
+    }
+  ] as Array<{
+    key: string;
+    label: string;
+    model: ReportDimensionAnalysis;
+  }>;
+});
+
+const polishAlert = computed(() => {
+  const result = reportStore.modulePolishResult;
+  if (!result) {
+    return null;
+  }
+
+  if (result.isComplete) {
+    return {
+      title: 'AI 已完成行动计划润色',
+      description: '润色结果已应用到当前编辑区，可继续校对后保存到服务端。',
+      type: 'success' as const
+    };
+  }
+
+  return {
+    title: 'AI 已完成润色并给出补充建议',
+    description: result.missingFeedback.length ? result.missingFeedback.join('；') : '当前内容仍可继续补充细节。',
+    type: 'warning' as const
+  };
 });
 
 watch(
-  () => reportStore.draft,
-  (draft) => {
-    syncEditableDraft(draft ? cloneDraft(draft) : null);
+  () => reportStore.reportDetail,
+  (detail) => {
+    syncing.value = true;
+    editableReport.value = detail ? cloneReport(detail) : null;
+    pageDirty.value = false;
+    queueMicrotask(() => {
+      syncing.value = false;
+    });
   },
   { immediate: true, deep: true }
 );
 
 watch(
-  editableDraft,
-  (value) => {
-    if (!value || syncing.value) {
+  editableReport,
+  () => {
+    if (syncing.value || !editableReport.value) {
       return;
     }
-    reportStore.replaceDraft(value);
+    pageDirty.value = true;
   },
   { deep: true }
 );
 
-function cloneDraft(report: CareerReport) {
-  return JSON.parse(JSON.stringify(report)) as CareerReport;
+watch(
+  () => route.query.reportId,
+  async (reportId, previous) => {
+    if (typeof reportId === 'string' && reportId && reportId !== previous) {
+      await loadReport(reportId);
+    }
+  }
+);
+
+onMounted(async () => {
+  await loadHistory();
+
+  if (activeReportId.value) {
+    await loadReport(activeReportId.value);
+    return;
+  }
+
+  const latestReportId = reportStore.history[0]?.reportId;
+  if (latestReportId) {
+    await router.replace({
+      path: '/report',
+      query: {
+        reportId: latestReportId
+      }
+    });
+  }
+});
+
+function cloneReport(report: ReportDetail) {
+  return JSON.parse(JSON.stringify(report)) as ReportDetail;
 }
 
-function syncEditableDraft(report: CareerReport | null) {
-  syncing.value = true;
-  editableDraft.value = report;
-  queueMicrotask(() => {
-    syncing.value = false;
+function normalizeStringArray(value: unknown) {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item).trim()).filter(Boolean);
+  }
+  if (typeof value === 'string' && value.trim()) {
+    return [value.trim()];
+  }
+  return [];
+}
+
+function applyPolishedActionPlan(result: ReportPolishResult) {
+  if (!editableReport.value) {
+    return false;
+  }
+
+  const polished = result.polishedContent;
+  const shortTerm = normalizeStringArray(polished.short_term ?? polished.shortTerm);
+  const midTerm = normalizeStringArray(polished.mid_term ?? polished.midTerm);
+  const evaluationMetrics = normalizeStringArray(polished.evaluation_metrics ?? polished.evaluationMetrics);
+
+  const hasAnyUpdate = shortTerm.length || midTerm.length || evaluationMetrics.length;
+  if (!hasAnyUpdate) {
+    return false;
+  }
+
+  editableReport.value.actionPlan = {
+    shortTerm: shortTerm.length ? shortTerm : editableReport.value.actionPlan.shortTerm,
+    midTerm: midTerm.length ? midTerm : editableReport.value.actionPlan.midTerm,
+    evaluationMetrics: evaluationMetrics.length ? evaluationMetrics : editableReport.value.actionPlan.evaluationMetrics
+  };
+  return true;
+}
+
+async function loadHistory(page = reportStore.historyPage) {
+  try {
+    await reportStore.fetchReportHistory(page, reportStore.historyLimit);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '获取报告历史失败');
+  }
+}
+
+async function loadReport(reportId: string) {
+  try {
+    await reportStore.fetchReport(reportId);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '获取报告详情失败');
+  }
+}
+
+async function openReport(reportId: string) {
+  if (reportId === activeReportId.value) {
+    return;
+  }
+
+  await router.push({
+    path: '/report',
+    query: {
+      reportId
+    }
   });
 }
 
-async function handlePolish() {
-  await saveDraft();
-  await reportStore.polish();
-  ElMessage.success('报告已完成 AI 润色');
+async function handleHistoryPageChange(page: number) {
+  await loadHistory(page);
 }
 
-async function handleCheck() {
-  await saveDraft();
-  const missing = await reportStore.check();
-  if (missing.length) {
-    ElMessage.warning('检测到待补充项');
-  } else {
-    ElMessage.success('报告结构完整');
-  }
-}
-
-async function handleExport() {
-  await saveDraft();
-  const file = await reportStore.exportCurrent();
-  const url = URL.createObjectURL(file.content);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.filename;
-  link.click();
-  URL.revokeObjectURL(url);
-  ElMessage.success('报告导出已开始');
-}
-
-async function saveDraft() {
-  if (!editableDraft.value) {
+async function reloadReport() {
+  if (!activeReportId.value) {
     return;
   }
-  reportStore.replaceDraft(editableDraft.value);
-  reportStore.markPersisted();
-  ElMessage.success('报告草稿已保存');
+  await loadReport(activeReportId.value);
+  await loadHistory(reportStore.historyPage);
+  ElMessage.success('报告详情已刷新');
 }
 
-function appendMilestone() {
-  if (!editableDraft.value || !milestoneDraft.phase || !milestoneDraft.timeline) {
+async function saveReport() {
+  if (!editableReport.value) {
     return;
   }
-  editableDraft.value.milestones.push({ ...milestoneDraft });
-  milestoneDraft.phase = '';
-  milestoneDraft.timeline = '';
-  milestoneDraft.focus = '';
-  milestoneDraft.deliverable = '';
+  try {
+    await reportStore.updateReportDetail(editableReport.value);
+    pageDirty.value = false;
+    ElMessage.success('报告已保存到服务端');
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '保存报告失败');
+  }
+}
+
+async function handleExport(format: ReportExportFormat) {
+  exportingFormat.value = format;
+  try {
+    const blob = await reportStore.exportReport(format);
+    const fileName = `career-report-${activeReportId.value || 'latest'}.${format}`;
+    const url = window.URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = fileName;
+    anchor.click();
+    window.URL.revokeObjectURL(url);
+    ElMessage.success(`报告已导出为 ${format.toUpperCase()}`);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '导出报告失败');
+  } finally {
+    exportingFormat.value = '';
+  }
+}
+
+async function polishActionPlan() {
+  if (!editableReport.value || !activeReportId.value) {
+    return;
+  }
+
+  try {
+    const result = await reportStore.polishModule(activeReportId.value, 'action_plan', {
+      short_term: editableReport.value.actionPlan.shortTerm,
+      mid_term: editableReport.value.actionPlan.midTerm,
+      evaluation_metrics: editableReport.value.actionPlan.evaluationMetrics
+    });
+    const applied = applyPolishedActionPlan(result);
+    ElMessage.success(applied ? 'AI 润色结果已应用到行动计划' : 'AI 已完成检查，请查看补充建议');
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : 'AI 润色失败');
+  }
+}
+
+function appendCareerPath() {
+  if (!editableReport.value) {
+    return;
+  }
+  editableReport.value.careerPath.push({
+    stageEnum: 'ENTRY',
+    stageName: '',
+    timeline: '',
+    coreObjective: ''
+  });
 }
 </script>
 
 <style scoped lang="scss">
+.page-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.report-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.history-panel {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.history-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.history-panel__subtitle {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.history-panel__alert,
+.page-alert {
+  margin-bottom: 18px;
+}
+
+.history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.history-item {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg-elevated) 86%, transparent 14%);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    transform var(--motion-base),
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    background-color var(--motion-base);
+}
+
+.history-item:hover,
+.history-item:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--line));
+  box-shadow: var(--shadow-soft);
+  outline: none;
+}
+
+.history-item--active {
+  border-color: color-mix(in srgb, var(--primary) 56%, var(--line));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent 58%),
+    color-mix(in srgb, var(--bg-elevated) 90%, transparent 10%);
+  box-shadow: var(--shadow-soft);
+}
+
+.history-item__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.history-item__score {
+  color: var(--primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.history-item__meta,
+.history-item__time {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.history-pagination {
+  padding-top: 8px;
+}
+
+.report-main {
+  display: grid;
+  gap: 20px;
+}
+
 .actions {
   display: flex;
   gap: 12px;
@@ -193,28 +589,67 @@ function appendMilestone() {
   flex-wrap: wrap;
 }
 
-.form-stack,
-.milestone-form {
+.report-metrics {
+  margin-bottom: 24px;
+}
+
+.report-metrics__value {
+  font-size: 18px;
+}
+
+.dimension-grid,
+.path-list {
+  display: grid;
+  gap: 14px;
+}
+
+.dimension-card,
+.path-card {
+  padding: 18px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
   display: grid;
   gap: 12px;
 }
 
-.plan-grid {
-  display: grid;
+.dimension-card__head,
+.path-card__head,
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 18px;
+  flex-wrap: wrap;
 }
 
-.check-panel {
+.path-grid {
   display: grid;
-  gap: 10px;
+  grid-template-columns: 180px repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.check-item {
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--warning) 10%, transparent 90%);
-  border: 1px solid color-mix(in srgb, var(--warning) 20%, transparent 80%);
-  color: color-mix(in srgb, var(--warning) 48%, white 52%);
+@media (max-width: 1200px) {
+  .report-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .history-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 960px) {
+  .path-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .actions,
+  .history-panel__head,
+  .history-item__head {
+    flex-direction: column;
+  }
 }
 </style>

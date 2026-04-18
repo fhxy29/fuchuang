@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 职业规划智能体前端
 
 基于 `fuchuang.md` 从零搭建的 Vue 3 + Vite + TypeScript 前端工程，默认使用 mock 服务完成核心业务流演示。
@@ -69,3 +70,6 @@ src/
   types/
 tests/
 ```
+=======
+# fuchuang-a13
+>>>>>>> f2ffb54569845bb73611194fccf6457f836b3612

@@ -1,5 +1,6 @@
 import type {
-  CareerReport,
+  AgentMessage,
+  AgentSessionSummary,
   JobGraph,
   JobPosting,
   JobProfile,
@@ -7,6 +8,9 @@ import type {
   ManualProfileEntry,
   MatchResult,
   ProfileHistoryItem,
+  ReportDetail,
+  ReportHistoryItem,
+  ReportPolishResult,
   StudentProfileDetail
 } from '@/types/domain';
 
@@ -79,11 +83,49 @@ export function adaptMatchResult(raw: MatchResult): MatchResult {
   };
 }
 
-export function adaptReport(raw: CareerReport): CareerReport {
+export function adaptReportHistoryItem(raw: ReportHistoryItem): ReportHistoryItem {
+  return {
+    ...raw
+  };
+}
+
+export function adaptReportDetail(raw: ReportDetail): ReportDetail {
   return {
     ...raw,
-    growthPath: [...raw.growthPath],
-    milestones: raw.milestones.map((item) => ({ ...item })),
-    evaluationMetrics: [...raw.evaluationMetrics]
+    matchAnalysis: {
+      overallScore: raw.matchAnalysis.overallScore,
+      dimensions: {
+        basicRequirements: { ...raw.matchAnalysis.dimensions.basicRequirements },
+        professionalSkills: { ...raw.matchAnalysis.dimensions.professionalSkills },
+        professionalQuality: { ...raw.matchAnalysis.dimensions.professionalQuality },
+        developmentPotential: { ...raw.matchAnalysis.dimensions.developmentPotential }
+      }
+    },
+    careerPath: raw.careerPath.map((item) => ({ ...item })),
+    actionPlan: {
+      shortTerm: [...raw.actionPlan.shortTerm],
+      midTerm: [...raw.actionPlan.midTerm],
+      evaluationMetrics: [...raw.actionPlan.evaluationMetrics]
+    }
+  };
+}
+
+export function adaptReportPolishResult(raw: ReportPolishResult): ReportPolishResult {
+  return {
+    isComplete: raw.isComplete,
+    missingFeedback: [...raw.missingFeedback],
+    polishedContent: JSON.parse(JSON.stringify(raw.polishedContent)) as Record<string, unknown>
+  };
+}
+
+export function adaptAgentSessionSummary(raw: AgentSessionSummary): AgentSessionSummary {
+  return {
+    ...raw
+  };
+}
+
+export function adaptAgentMessage(raw: AgentMessage): AgentMessage {
+  return {
+    ...raw
   };
 }

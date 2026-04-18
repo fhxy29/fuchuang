@@ -1,12 +1,22 @@
 import axios from 'axios';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+
 const client = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
+  baseURL: API_BASE_URL,
   timeout: 15000
 });
 
+export function getApiBaseUrl() {
+  return API_BASE_URL;
+}
+
+export function getAuthToken() {
+  return window.localStorage.getItem('career-token');
+}
+
 client.interceptors.request.use((config) => {
-  const token = window.localStorage.getItem('career-token');
+  const token = getAuthToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }

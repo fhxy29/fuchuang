@@ -72,7 +72,7 @@
           <ul class="insight-list">
             <li v-for="item in matchStore.result.suggestions" :key="item">{{ item }}</li>
           </ul>
-          <el-button type="primary" @click="router.push('/report')">生成并查看报告</el-button>
+          <el-button type="primary" :loading="reportStore.reportState === 'loading'" @click="generateAndOpenReport">生成并查看报告</el-button>
         </section>
       </div>
     </template>
@@ -88,7 +88,7 @@ import MatchRadarChart from './MatchRadarChart.vue';
 import { useJobsStore } from '@/stores/jobs';
 import { useMatchStore } from '@/stores/match';
 import { useProfileStore } from '@/stores/profile';
-import { createDraftReport, useReportStore } from '@/stores/report';
+import { useReportStore } from '@/stores/report';
 
 const route = useRoute();
 const router = useRouter();
@@ -129,11 +129,33 @@ async function runAnalyze() {
     await profileStore.fetchProfileDetail(currentProfileId.value).catch(() => null);
   }
   const result = await matchStore.analyze(selectedJobId.value);
-  if (profileStore.detail && result) {
-    reportStore.replaceDraft(createDraftReport(profileStore.detail, result, latestHistoryItem.value?.title));
-    reportStore.markPersisted();
-  }
   ElMessage.success('匹配分析已更新');
+}
+
+async function generateAndOpenReport() {
+  if (!selectedJobId.value) {
+    ElMessage.warning('请先选择目标岗位');
+    return;
+  }
+
+  if (!currentProfileId.value) {
+    ElMessage.warning('请先生成学生能力画像');
+    return;
+  }
+
+  try {
+    const result = await reportStore.generateReport(currentProfileId.value, selectedJobId.value);
+    await reportStore.fetchReport(result.reportId);
+    ElMessage.success('报告已生成，正在进入详情页');
+    router.push({
+      path: '/report',
+      query: {
+        reportId: result.reportId
+      }
+    });
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '生成报告失败');
+  }
 }
 </script>
 

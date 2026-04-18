@@ -1,15 +1,20 @@
-import client from './client';
+import client, { getApiBaseUrl, getAuthToken } from './client';
 import type {
+  AgentSessionResult,
   CareerService,
   ChatPayload,
   JobPostingQuery,
   JobQuery,
   LoginPayload,
   ProfileHistoryQuery,
+  ReportGeneratePayload,
   RegisterResult,
-  RegisterPayload
+  RegisterPayload,
+  ReportHistoryQuery,
+  ReportPolishPayload,
+  ReportUpdatePayload
 } from '@/types/api';
-import type { AuthSession, CareerReport, JobGraph, JobPosting, JobProfile, JobSummary, ManualProfileEntry, ProfileHistoryItem, StudentProfileDetail } from '@/types/domain';
+import type { AgentMessage, AgentSessionSummary, AuthSession, JobGraph, JobPosting, JobProfile, JobSummary, ManualProfileEntry, ProfileHistoryItem, ReportDetail, ReportExportFormat, ReportHistoryItem, ReportPolishResult, StudentProfileDetail, TaskStatus, TaskStatusState } from '@/types/domain';
 
 interface AuthApiResponse {
   code: number;
@@ -24,6 +29,13 @@ interface ApiEnvelope<T> {
   code: number;
   message: string;
   data: T;
+}
+
+interface TaskStatusApiData {
+  task_id: string | number;
+  status: TaskStatusState;
+  progress: number;
+  result_ref: string;
 }
 
 interface JobCategoriesApiData {
@@ -88,8 +100,9 @@ interface JobPostingsApiData {
     location: string;
     industry: string;
     company_size: string;
-    company_type: string;
-    description: string;
+    company_type: string | null;
+    job_description: string;
+    company_description: string;
   }>;
 }
 
@@ -129,10 +142,81 @@ interface ProfileDetailApiData {
   created_at: string;
 }
 
-function buildExportBlob(report: CareerReport) {
-  return new Blob([JSON.stringify(report, null, 2)], {
-    type: 'application/json;charset=utf-8'
-  });
+interface ReportDimensionApiData {
+  score: number;
+  analysis: string;
+  gap: string;
+}
+
+interface ReportDetailApiData {
+  report_id: string | number;
+  target_category_id?: string | number;
+  match_analysis: {
+    overall_score: number;
+    dimensions: {
+      basic_requirements: ReportDimensionApiData;
+      professional_skills: ReportDimensionApiData;
+      professional_quality: ReportDimensionApiData;
+      development_potential: ReportDimensionApiData;
+    };
+  };
+  career_path: Array<{
+    stage_enum: 'ENTRY' | 'SENIOR' | 'EXPERT';
+    stage_name: string;
+    timeline: string;
+    core_objective: string;
+  }>;
+  action_plan: {
+    short_term: string[];
+    mid_term: string[];
+    evaluation_metrics: string[];
+  };
+}
+
+interface ReportGenerateApiData {
+  report_id: string | number;
+}
+
+interface ReportHistoryApiData {
+  total: number;
+  page: number;
+  limit: number;
+  items: Array<{
+    report_id: string | number;
+    report_name: string;
+    target_category_name: string;
+    overall_score: number;
+    created_at: string;
+  }>;
+}
+
+interface ReportPolishApiData {
+  is_complete: boolean;
+  missing_feedback: string[];
+  polished_content: Record<string, unknown>;
+}
+
+interface AgentSessionCreateApiData {
+  session_id: string | number;
+}
+
+interface AgentSessionsApiData {
+  sessions: Array<{
+    id: string | number;
+    title: string;
+    created_at: string;
+    updated_at: string;
+  }>;
+}
+
+interface AgentSessionMessagesApiData {
+  messages: Array<{
+    id: string | number;
+    session_id: string | number;
+    role: 'user' | 'assistant' | string;
+    content: string;
+    created_at: string;
+  }>;
 }
 
 export const realService: CareerService = {
@@ -147,8 +231,12 @@ export const realService: CareerService = {
   async logout() {
     await client.post('/auth/logout');
   },
+  async getTaskStatus(taskId: string) {
+    const { data } = await client.get<TaskStatusApiData>(`/tasks/${taskId}`);
+    return normalizeTaskStatus(data);
+  },
   async getProfileHistory(query: ProfileHistoryQuery) {
-    const { data } = await client.get<ApiEnvelope<ProfileHistoryApiData>>('/profiles', {
+    const { data } = await client.get<ApiEnvelope<ProfileHistoryApiData>>('/profiles/list', {
       params: {
         page: query.page,
         limit: query.limit
@@ -221,30 +309,89 @@ export const realService: CareerService = {
     return normalizeJobPostings(data.data);
   },
   async analyzeMatch(jobId: string) {
-    const { data } = await client.post('/match/analyze', { jobId });
+    const { data } = await client.post('/match/analyze', { job_id: jobId });
     return data;
   },
-  async polishReport(report) {
-    const { data } = await client.post('/report/polish', report);
-    return data;
+  async generateReport(payload: ReportGeneratePayload) {
+    const { data } = await client.post<ApiEnvelope<ReportGenerateApiData>>('/reports/generate', {
+      profile_id: payload.profileId,
+      target_category_id: payload.targetCategoryId
+    });
+    return normalizeReportGenerate(data.data);
   },
-  async checkReport(report) {
-    const { data } = await client.post('/report/check', report);
-    return data.missingItems ?? data;
+  async getReport(reportId: string) {
+    const { data } = await client.get<ApiEnvelope<ReportDetailApiData>>(`/reports/get/${reportId}`);
+    return normalizeReportDetail(data.data);
   },
-  async exportReport(report) {
-    const response = await client.get('/report/export', {
-      params: { format: 'pdf' },
+  async getReportHistory(query: ReportHistoryQuery) {
+    const { data } = await client.get<ApiEnvelope<ReportHistoryApiData>>('/reports/history', {
+      params: {
+        page: query.page,
+        limit: query.limit
+      }
+    });
+    return normalizeReportHistory(data.data);
+  },
+  async updateReport(reportId: string, payload: ReportUpdatePayload) {
+    await client.put(`/reports/edit/${reportId}`, {
+      target_category_id: payload.targetCategoryId,
+      match_analysis: {
+        overall_score: payload.matchAnalysis.overallScore,
+        dimensions: {
+          basic_requirements: payload.matchAnalysis.dimensions.basicRequirements,
+          professional_skills: payload.matchAnalysis.dimensions.professionalSkills,
+          professional_quality: payload.matchAnalysis.dimensions.professionalQuality,
+          development_potential: payload.matchAnalysis.dimensions.developmentPotential
+        }
+      },
+      career_path: payload.careerPath.map((item) => ({
+        stage_enum: item.stageEnum,
+        stage_name: item.stageName,
+        timeline: item.timeline,
+        core_objective: item.coreObjective
+      })),
+      action_plan: {
+        short_term: payload.actionPlan.shortTerm,
+        mid_term: payload.actionPlan.midTerm,
+        evaluation_metrics: payload.actionPlan.evaluationMetrics
+      }
+    });
+  },
+  async polishReportModule(reportId: string, payload: ReportPolishPayload) {
+    const { data } = await client.post<ApiEnvelope<ReportPolishApiData>>(`/reports/${reportId}/polish`, {
+      module_name: payload.moduleName,
+      draft_content: payload.draftContent
+    });
+    return normalizeReportPolish(data.data);
+  },
+  async exportReport(format: ReportExportFormat) {
+    const { data } = await client.get<Blob>('/report/export', {
+      params: {
+        format
+      },
       responseType: 'blob'
     });
+    return data;
+  },
+  async createAgentSession(): Promise<AgentSessionResult> {
+    const { data } = await client.post<AgentSessionCreateApiData>('/agent/session');
     return {
-      filename: 'career-report.pdf',
-      content: response.data ?? buildExportBlob(report)
+      sessionId: String(data.session_id)
     };
   },
+  async getAgentSessions() {
+    const { data } = await client.get<AgentSessionsApiData>('/agent/sessions');
+    return normalizeAgentSessions(data);
+  },
+  async getAgentSessionMessages(sessionId: string) {
+    const { data } = await client.get<AgentSessionMessagesApiData>(`/agent/sessions/${sessionId}/messages`);
+    return normalizeAgentMessages(data);
+  },
+  async deleteAgentSession(sessionId: string) {
+    await client.delete(`/agent/sessions/${sessionId}`);
+  },
   async chatWithAgent(payload: ChatPayload) {
-    const { data } = await client.post('/agent/chat', payload);
-    return data;
+    await streamAgentChat(payload);
   }
 };
 
@@ -269,6 +416,15 @@ function normalizeRegisterResponse(response: AuthApiResponse): RegisterResult {
 
   return {
     userId
+  };
+}
+
+function normalizeTaskStatus(data: TaskStatusApiData): TaskStatus {
+  return {
+    taskId: String(data.task_id),
+    status: data.status,
+    progress: data.progress,
+    resultRef: data.result_ref
   };
 }
 
@@ -385,10 +541,216 @@ function normalizeJobPostings(data: JobPostingsApiData) {
       industry: item.industry,
       companySize: item.company_size,
       companyType: item.company_type,
-      description: item.description
+      jobDescription: item.job_description,
+      companyDescription: item.company_description
     })),
     total: data.total,
     page: data.page,
     limit: data.limit
   };
+}
+
+function normalizeReportGenerate(data: ReportGenerateApiData) {
+  return {
+    reportId: String(data.report_id)
+  };
+}
+
+function normalizeReportHistory(data: ReportHistoryApiData) {
+  return {
+    list: data.items.map<ReportHistoryItem>((item) => ({
+      reportId: String(item.report_id),
+      reportName: item.report_name,
+      targetCategoryName: item.target_category_name,
+      overallScore: item.overall_score,
+      createdAt: item.created_at
+    })),
+    total: data.total,
+    page: data.page,
+    limit: data.limit
+  };
+}
+
+function normalizeReportDetail(data: ReportDetailApiData): ReportDetail {
+  return {
+    reportId: String(data.report_id),
+    targetCategoryId: String(data.target_category_id ?? ''),
+    matchAnalysis: {
+      overallScore: data.match_analysis.overall_score,
+      dimensions: {
+        basicRequirements: { ...data.match_analysis.dimensions.basic_requirements },
+        professionalSkills: { ...data.match_analysis.dimensions.professional_skills },
+        professionalQuality: { ...data.match_analysis.dimensions.professional_quality },
+        developmentPotential: { ...data.match_analysis.dimensions.development_potential }
+      }
+    },
+    careerPath: data.career_path.map((item) => ({
+      stageEnum: item.stage_enum,
+      stageName: item.stage_name,
+      timeline: item.timeline,
+      coreObjective: item.core_objective
+    })),
+    actionPlan: {
+      shortTerm: [...data.action_plan.short_term],
+      midTerm: [...data.action_plan.mid_term],
+      evaluationMetrics: [...data.action_plan.evaluation_metrics]
+    }
+  };
+}
+
+function normalizeReportPolish(data: ReportPolishApiData): ReportPolishResult {
+  return {
+    isComplete: data.is_complete,
+    missingFeedback: [...data.missing_feedback],
+    polishedContent: JSON.parse(JSON.stringify(data.polished_content)) as Record<string, unknown>
+  };
+}
+
+function normalizeAgentSessions(data: AgentSessionsApiData): AgentSessionSummary[] {
+  return data.sessions.map((item) => ({
+    id: String(item.id),
+    title: item.title,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at
+  }));
+}
+
+function normalizeAgentMessages(data: AgentSessionMessagesApiData): AgentMessage[] {
+  return data.messages.map((item) => ({
+    id: String(item.id),
+    sessionId: String(item.session_id),
+    role: item.role === 'assistant' ? 'assistant' : 'user',
+    content: item.content,
+    timestamp: item.created_at,
+    streamState: 'complete'
+  }));
+}
+
+async function streamAgentChat(payload: ChatPayload) {
+  const response = await fetch(`${getApiBaseUrl().replace(/\/$/, '')}/agent/chat`, {
+    method: 'POST',
+    headers: {
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+      ...(getAuthToken() ? { Authorization: `Bearer ${getAuthToken()}` } : {})
+    },
+    body: JSON.stringify({
+      session_id: payload.sessionId,
+      message: payload.message
+    })
+  });
+
+  if (!response.ok) {
+    throw await buildAgentChatError(response);
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    const data = await response.json();
+    const text = extractChatChunk(data);
+    if (text) {
+      payload.onChunk?.(text);
+    }
+    return;
+  }
+
+  if (!response.body) {
+    throw new Error('AI 回复流为空');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) {
+      break;
+    }
+
+    buffer += decoder.decode(value, { stream: true });
+
+    while (buffer.includes('\n\n')) {
+      const separatorIndex = buffer.indexOf('\n\n');
+      const rawEvent = buffer.slice(0, separatorIndex);
+      buffer = buffer.slice(separatorIndex + 2);
+      consumeSseEvent(rawEvent, payload.onChunk);
+    }
+  }
+
+  if (buffer.trim()) {
+    consumeSseEvent(buffer, payload.onChunk);
+  }
+}
+
+async function buildAgentChatError(response: Response) {
+  const contentType = response.headers.get('content-type') ?? '';
+
+  try {
+    if (contentType.includes('application/json')) {
+      const data = (await response.json()) as { message?: string };
+      return new Error(data.message || `AI 对话请求失败（${response.status}）`);
+    }
+
+    const text = await response.text();
+    return new Error(text || `AI 对话请求失败（${response.status}）`);
+  } catch {
+    return new Error(`AI 对话请求失败（${response.status}）`);
+  }
+}
+
+function consumeSseEvent(rawEvent: string, onChunk?: (chunk: string) => void) {
+  const dataLines = rawEvent
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => line.slice(5).trim());
+
+  if (!dataLines.length) {
+    return;
+  }
+
+  const payload = dataLines.join('\n');
+  if (payload === '[DONE]') {
+    return;
+  }
+
+  const text = extractChatChunk(payload);
+  if (text) {
+    onChunk?.(text);
+  }
+}
+
+function extractChatChunk(payload: unknown): string {
+  if (typeof payload === 'string') {
+    try {
+      return extractChatChunk(JSON.parse(payload));
+    } catch {
+      return payload;
+    }
+  }
+
+  if (!payload || typeof payload !== 'object') {
+    return '';
+  }
+
+  const record = payload as Record<string, unknown>;
+  const candidates = [
+    record.content,
+    record.message,
+    record.answer,
+    record.text,
+    record.delta,
+    record.chunk,
+    typeof record.data === 'object' && record.data ? (record.data as Record<string, unknown>).content : undefined,
+    typeof record.data === 'object' && record.data ? (record.data as Record<string, unknown>).message : undefined,
+    typeof record.data === 'object' && record.data ? (record.data as Record<string, unknown>).text : undefined
+  ];
+
+  for (const item of candidates) {
+    if (typeof item === 'string' && item) {
+      return item;
+    }
+  }
+
+  return '';
 }
