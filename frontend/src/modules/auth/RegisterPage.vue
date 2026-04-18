@@ -1,12 +1,13 @@
 <template>
   <div class="auth-page">
+    <PlanetRotation />
     <button class="auth-theme-switch" type="button" @click="toggleTheme">
       {{ isDark ? '切换到浅色模式' : '切换到深色模式' }}
     </button>
     <div class="auth-page__hero">
-      <div class="status-pill">快速创建账号</div>
-      <h1>建立你的职业规划入口</h1>
-      <p>注册完成后即可进入系统，上传简历并生成能力画像；当前版本聚焦学生单角色的职业规划场景。</p>
+      <div class="status-pill">创建账号</div>
+      <h1>建立职业规划入口</h1>
+      <p>创建账号，进入工作台。</p>
     </div>
 
     <div class="auth-card glass-panel">
@@ -35,6 +36,7 @@ import { ElMessage } from 'element-plus';
 import { useRouter } from 'vue-router';
 import { useTheme } from '@/composables/useTheme';
 import { useAuthStore } from '@/stores/auth';
+import PlanetRotation from './PlanetRotation.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();

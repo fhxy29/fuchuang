@@ -1,4 +1,6 @@
 export type AsyncState = 'idle' | 'loading' | 'success' | 'error';
+export type TaskStatusState = 'pending' | 'processing' | 'completed' | 'failed';
+export type ReportExportFormat = 'pdf' | 'docx';
 
 export interface AuthSession {
   token: string;
@@ -130,8 +132,9 @@ export interface JobPosting {
   location: string;
   industry: string;
   companySize: string;
-  companyType: string;
-  description: string;
+  companyType: string | null;
+  jobDescription: string;
+  companyDescription: string;
 }
 
 export interface MatchDimensionScore {
@@ -156,29 +159,79 @@ export interface MatchResult {
   suggestions: string[];
 }
 
-export interface ReportMilestone {
-  phase: string;
-  timeline: string;
-  focus: string;
-  deliverable: string;
+export interface ReportDimensionAnalysis {
+  score: number;
+  analysis: string;
+  gap: string;
 }
 
-export interface CareerReport {
-  title: string;
-  targetJob: string;
-  summary: string;
-  industryTrend: string;
-  matchConclusion: string;
-  growthPath: string[];
-  milestones: ReportMilestone[];
+export interface ReportMatchAnalysis {
+  overallScore: number;
+  dimensions: {
+    basicRequirements: ReportDimensionAnalysis;
+    professionalSkills: ReportDimensionAnalysis;
+    professionalQuality: ReportDimensionAnalysis;
+    developmentPotential: ReportDimensionAnalysis;
+  };
+}
+
+export type ReportStageEnum = 'ENTRY' | 'SENIOR' | 'EXPERT';
+
+export interface ReportCareerPathItem {
+  stageEnum: ReportStageEnum;
+  stageName: string;
+  timeline: string;
+  coreObjective: string;
+}
+
+export interface ReportActionPlan {
+  shortTerm: string[];
+  midTerm: string[];
   evaluationMetrics: string[];
+}
+
+export interface ReportDetail {
+  reportId: string;
+  targetCategoryId: string;
+  matchAnalysis: ReportMatchAnalysis;
+  careerPath: ReportCareerPathItem[];
+  actionPlan: ReportActionPlan;
+}
+
+export interface ReportHistoryItem {
+  reportId: string;
+  reportName: string;
+  targetCategoryName: string;
+  overallScore: number;
+  createdAt: string;
+}
+
+export interface ReportPolishResult {
+  isComplete: boolean;
+  missingFeedback: string[];
+  polishedContent: Record<string, unknown>;
+}
+
+export interface TaskStatus {
+  taskId: string;
+  status: TaskStatusState;
+  progress: number;
+  resultRef: string;
 }
 
 export type AgentRole = 'user' | 'assistant';
 export type AgentStreamState = 'idle' | 'streaming' | 'complete' | 'error';
 
+export interface AgentSessionSummary {
+  id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AgentMessage {
   id: string;
+  sessionId?: string;
   role: AgentRole;
   content: string;
   timestamp: string;

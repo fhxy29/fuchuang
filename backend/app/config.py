@@ -6,9 +6,9 @@
 DB_CONFIG = {
     "host": "localhost",
     "port": 5432,
-    "database": "fuchaung",
+    "database": "fuchuang",
     "user": "postgres",
-    "password": "Xcr694484456"
+    "password": "root123456"
 }
 
 # ==================== JWT配置 ====================

@@ -1,5 +1,4 @@
 import type {
-  CareerReport,
   JobGraph,
   JobPosting,
   JobProfile,
@@ -280,7 +279,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '互联网 / 企业服务',
       companySize: '500-999人',
       companyType: '民营企业',
-      description: '负责增长指标体系搭建、专题分析和经营复盘，输出面向业务决策的数据洞察。'
+      jobDescription: '负责增长指标体系搭建、专题分析和经营复盘，输出面向业务决策的数据洞察。',
+      companyDescription: '星图智能聚焦企业数据产品与经营决策平台建设，团队强调业务理解和数据落地能力。'
     },
     {
       id: 'posting-da-2',
@@ -292,7 +292,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '人工智能',
       companySize: '100-499人',
       companyType: '高新技术企业',
-      description: '跟踪用户行为数据，支持产品迭代和商业化策略优化。'
+      jobDescription: '跟踪用户行为数据，支持产品迭代和商业化策略优化。',
+      companyDescription: '云帆科技专注 AI 产品与行业解决方案，重视数据驱动的产品增长与商业化分析。'
     },
     {
       id: 'posting-da-3',
@@ -304,7 +305,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '互联网平台',
       companySize: '1000-9999人',
       companyType: '上市公司',
-      description: '与运营团队协作完成拉新、留存和转化项目的数据分析与复盘。'
+      jobDescription: '与运营团队协作完成拉新、留存和转化项目的数据分析与复盘。',
+      companyDescription: '浪潮互动是大型互联网平台企业，拥有成熟的用户增长和运营分析场景。'
     }
   ],
   'category-ai-product': [
@@ -318,7 +320,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '人工智能',
       companySize: '100-499人',
       companyType: '高新技术企业',
-      description: '负责 Agent 场景设计、模型能力接入与产品需求落地。'
+      jobDescription: '负责 Agent 场景设计、模型能力接入与产品需求落地。',
+      companyDescription: '云帆科技持续探索智能体和行业工作流产品，强调业务场景和模型能力结合。'
     },
     {
       id: 'posting-pm-2',
@@ -330,7 +333,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '大模型应用',
       companySize: '500-999人',
       companyType: '研究型企业',
-      description: '推进 AI 工作流产品定义、Prompt 策略和质量评估机制。'
+      jobDescription: '推进 AI 工作流产品定义、Prompt 策略和质量评估机制。',
+      companyDescription: '智元实验室面向企业级智能体应用和大模型协同平台，重视产品定义与实验闭环。'
     }
   ],
   'category-frontend': [
@@ -344,7 +348,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '软件研发',
       companySize: '500-999人',
       companyType: '民营企业',
-      description: '负责企业级平台前端研发、组件封装和复杂交互实现。'
+      jobDescription: '负责企业级平台前端研发、组件封装和复杂交互实现。',
+      companyDescription: '极光软件长期服务企业数字化和中后台产品，强调工程质量和复杂交互体验。'
     },
     {
       id: 'posting-fe-2',
@@ -356,7 +361,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '云计算',
       companySize: '100-499人',
       companyType: '创业公司',
-      description: '参与数据产品前端开发，推动性能优化与工程体系建设。'
+      jobDescription: '参与数据产品前端开发，推动性能优化与工程体系建设。',
+      companyDescription: '深界科技是一家快速成长的云计算创业团队，产品节奏快，适合锻炼全链路交付能力。'
     }
   ],
   'category-uiux': [
@@ -370,7 +376,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '数字产品设计',
       companySize: '100-499人',
       companyType: '设计机构',
-      description: '负责企业级平台视觉与交互设计，并推动设计规范落地。'
+      jobDescription: '负责企业级平台视觉与交互设计，并推动设计规范落地。',
+      companyDescription: '环界设计专注复杂产品体验和设计系统建设，强调策略理解与项目表达。'
     }
   ],
   'category-operation': [
@@ -384,7 +391,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '互联网平台',
       companySize: '1000-9999人',
       companyType: '上市公司',
-      description: '围绕拉新、留存与活动转化展开增长项目执行与复盘。'
+      jobDescription: '围绕拉新、留存与活动转化展开增长项目执行与复盘。',
+      companyDescription: '浪潮互动拥有成熟的平台流量和增长体系，适合积累规模化运营经验。'
     }
   ],
   'category-test': [
@@ -398,7 +406,8 @@ export const seedJobPostings: Record<string, JobPosting[]> = {
       industry: '软件质量',
       companySize: '500-999人',
       companyType: '民营企业',
-      description: '建设自动化测试脚本、质量流程和问题诊断机制。'
+      jobDescription: '建设自动化测试脚本、质量流程和问题诊断机制。',
+      companyDescription: '衡准信息面向企业软件质量与测试平台建设，重视自动化和稳定性交付。'
     }
   ]
 };
@@ -519,41 +528,5 @@ export function buildMatchResult(jobId: string, profile: StudentProfileDetail): 
       '围绕目标行业建立 2-3 个高质量作品或案例',
       '以实习或校园项目验证长期职业方向'
     ]
-  };
-}
-
-export function buildReport(match: MatchResult, profile: StudentProfileDetail, profileTitle: string): CareerReport {
-  return {
-    title: `${profileTitle} 职业规划成长报告`,
-    targetJob: match.jobTitle,
-    summary: `基于当前能力画像，你与 ${match.jobTitle} 岗位具备较好的匹配基础，适合以“能力补齐 + 项目验证 + 实习转化”的路径推进求职。`,
-    industryTrend: '智能化岗位需求持续增长，企业更加看重复合型能力、实际项目成果和业务理解能力。',
-    matchConclusion: `当前综合匹配度 ${match.overallScore} 分，建议优先强化职业技能深度和案例沉淀，形成可展示的竞争力。`,
-    growthPath: [
-      `${match.jobTitle}`,
-      `高级${match.jobTitle}`,
-      match.jobTitle.includes('分析') ? '数据科学家 / 业务负责人' : '方向负责人 / 团队骨干'
-    ],
-    milestones: [
-      {
-        phase: '短期',
-        timeline: '1-2 个月',
-        focus: '补齐岗位要求中的关键技能缺口',
-        deliverable: '完成 1 个岗位对标作品和技能学习清单'
-      },
-      {
-        phase: '中期',
-        timeline: '3-4 个月',
-        focus: '通过实习、课程项目或个人项目验证职业方向',
-        deliverable: '沉淀 2 个可展示项目，并完成一次模拟面试复盘'
-      },
-      {
-        phase: '冲刺期',
-        timeline: '5-6 个月',
-        focus: '围绕目标岗位集中投递和面试迭代',
-        deliverable: '形成完整求职材料包与岗位投递节奏'
-      }
-    ],
-    evaluationMetrics: ['每月新增 1 个作品或项目成果', '每两周复盘一次岗位匹配差距', '至少完成 5 次岗位 JD 深度拆解']
   };
 }

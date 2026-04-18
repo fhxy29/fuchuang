@@ -2,13 +2,14 @@ import { computed, ref } from 'vue';
 
 export type ThemeMode = 'light' | 'dark';
 
-const STORAGE_KEY = 'career-theme-mode';
+const STORAGE_KEY = 'career-theme-mode-v2';
+const LEGACY_STORAGE_KEY = 'career-theme-mode';
 const theme = ref<ThemeMode>('dark');
 
 export function initializeTheme() {
+  window.localStorage.removeItem(LEGACY_STORAGE_KEY);
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  theme.value = stored === 'light' || stored === 'dark' ? stored : (systemPrefersDark ? 'dark' : 'light');
+  theme.value = stored === 'light' || stored === 'dark' ? stored : 'dark';
   applyTheme(theme.value);
 }
 

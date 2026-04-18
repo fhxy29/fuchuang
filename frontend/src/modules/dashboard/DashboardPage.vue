@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">职业规划总览</h1>
-        <p class="page-subtitle">从能力解析到岗位匹配，再到报告生成和 AI 咨询，将分散的职业信息整合成可持续使用的规划工作流。</p>
+        <p class="page-subtitle">能力、岗位、报告、咨询的实时状态。</p>
       </div>
       <div class="status-pill">{{ profileStore.historyTotal ? '已生成能力画像' : '等待创建画像' }}</div>
     </div>
@@ -29,14 +29,12 @@
 
     <section class="section-card hero-panel">
       <div>
-        <span class="status-pill">职业洞察引擎</span>
-        <h2 class="hero-panel__title">让岗位需求、个人能力和成长行动在同一张界面里形成闭环。</h2>
-        <p class="hero-panel__text">系统聚合岗位画像、学生能力画像、人岗匹配结论和动态行动计划，让职业选择不再停留在碎片化信息上。</p>
+        <span class="status-pill">控制台</span>
+        <h2 class="hero-panel__title">校准目标，推进下一次匹配。</h2>
       </div>
-      <div class="hero-panel__orbs">
-        <span></span>
-        <span></span>
-        <span></span>
+      <div class="trajectory" aria-hidden="true">
+        <span class="trajectory__line"></span>
+        <span class="trajectory__burn"></span>
       </div>
     </section>
 
@@ -64,11 +62,11 @@
       <section class="section-card">
         <h2 class="section-title">核心流程</h2>
         <el-steps direction="vertical" :active="activeStep">
-          <el-step title="创建画像" description="上传 PDF 简历或手动录入履历，生成新的画像记录" />
-          <el-step title="学生能力画像" description="查看完整度、竞争力、7 维雷达图与 AI 评语" />
-          <el-step title="岗位探索与路径" description="查看岗位要求、晋升路径和换岗路径" />
-          <el-step title="人岗匹配分析" description="输出四维评分、能力差距和提升建议" />
-          <el-step title="成长报告与 AI 咨询" description="生成报告并通过智能体继续追问" />
+          <el-step title="创建画像" description="简历录入" />
+          <el-step title="能力画像" description="画像建模" />
+          <el-step title="岗位路径" description="岗位路径" />
+          <el-step title="匹配分析" description="匹配评分" />
+          <el-step title="报告咨询" description="成长报告" />
         </el-steps>
       </section>
 
@@ -104,10 +102,10 @@ const jobsStore = useJobsStore();
 const matchStore = useMatchStore();
 
 const quickActions = [
-  { path: '/resume/upload', title: '上传简历', desc: '快速生成新的能力画像' },
-  { path: '/profile', title: '画像工作台', desc: '查看历史画像并创建新记录' },
-  { path: '/jobs', title: '岗位探索', desc: '浏览岗位列表和职业路径' },
-  { path: '/report', title: '查看报告', desc: '编辑、检查并导出报告' }
+  { path: '/resume/upload', title: '上传简历', desc: '录入' },
+  { path: '/profile', title: '画像工作台', desc: '画像' },
+  { path: '/jobs', title: '岗位探索', desc: '路径' },
+  { path: '/report', title: '查看报告', desc: '报告' }
 ];
 
 const latestHistoryItem = computed(() => profileStore.history[0] ?? null);
@@ -152,7 +150,7 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .dashboard-grid {
-  margin-top: 24px;
+  margin-top: 20px;
 }
 
 .hero-panel {
@@ -161,82 +159,95 @@ onMounted(async () => {
   gap: 20px;
   align-items: center;
   margin-top: 24px;
+  min-height: 220px;
 }
 
 .hero-panel__title {
   margin: 18px 0 12px;
   max-width: 720px;
   color: var(--text-strong);
-  font-size: clamp(24px, 2.2vw, 34px);
-  line-height: 1.2;
-  letter-spacing: -0.03em;
+  font-size: clamp(34px, 4.6vw, 72px);
+  line-height: 0.98;
+  letter-spacing: 0;
+  text-transform: uppercase;
 }
 
-.hero-panel__text {
-  max-width: 700px;
-  margin: 0;
-  color: var(--muted);
-  line-height: 1.85;
-}
-
-.hero-panel__orbs {
+.trajectory {
   position: relative;
   min-height: 180px;
+  overflow: hidden;
 }
 
-.hero-panel__orbs span {
+.trajectory::before {
+  content: "";
   position: absolute;
+  inset: 20px 0 0;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 68%, transparent 32%);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  border-radius: 50%;
+  transform: rotate(-18deg);
+}
+
+.trajectory__line {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 34px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line-strong), transparent);
+}
+
+.trajectory__burn {
+  position: absolute;
+  right: 34px;
+  top: 48px;
+  width: 78px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, white, var(--accent-warm));
+  transform: rotate(-34deg);
+  animation: burn-pass 4.8s ease-in-out infinite;
+}
+
+.trajectory__burn::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
   border-radius: 999px;
-  filter: blur(2px);
-  animation: orb-float 8s ease-in-out infinite;
-}
-
-.hero-panel__orbs span:nth-child(1) {
-  inset: 0 auto auto 18px;
-  width: 132px;
-  height: 132px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 46%, transparent 54%), transparent 66%);
-}
-
-.hero-panel__orbs span:nth-child(2) {
-  inset: 62px 6px auto auto;
-  width: 104px;
-  height: 104px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--secondary) 38%, transparent 62%), transparent 68%);
-  animation-delay: -1.8s;
-}
-
-.hero-panel__orbs span:nth-child(3) {
-  inset: auto 48px 0 auto;
-  width: 84px;
-  height: 84px;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent 58%), transparent 70%);
-  animation-delay: -3.2s;
+  background: white;
+  box-shadow: 0 0 18px var(--primary);
 }
 
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 14px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .quick-card {
   text-align: left;
   padding: 18px;
-  border-radius: 20px;
-  border: 1px solid var(--line);
+  border-radius: 0;
+  border: 0;
   background: color-mix(in srgb, var(--bg-elevated) 80%, transparent 20%);
   color: inherit;
   cursor: pointer;
   display: grid;
   gap: 8px;
-  transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base), background var(--transition-base);
+  transition: background var(--transition-base), color var(--transition-base);
 }
 
 .quick-card:hover {
-  transform: translateY(-4px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-glow);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 14%, transparent 86%), transparent 72%),
+    color-mix(in srgb, var(--bg-elevated) 88%, transparent 12%);
 }
 
 .quick-card span {
@@ -246,17 +257,34 @@ onMounted(async () => {
 
 .recent-task {
   display: grid;
-  gap: 10px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
 }
 
-@keyframes orb-float {
+.recent-task > * {
+  margin: 0;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--bg-elevated) 76%, transparent 24%);
+}
+
+.recent-task .el-button {
+  grid-column: 1 / -1;
+}
+
+@keyframes burn-pass {
   0%,
   100% {
-    transform: translateY(0) scale(1);
+    opacity: 0.34;
+    transform: translate(-16px, 12px) rotate(-34deg);
   }
 
   50% {
-    transform: translateY(-10px) scale(1.04);
+    opacity: 1;
+    transform: translate(8px, -6px) rotate(-34deg);
   }
 }
 
@@ -265,7 +293,7 @@ onMounted(async () => {
     grid-template-columns: 1fr;
   }
 
-  .hero-panel__orbs {
+  .trajectory {
     min-height: 120px;
   }
 }

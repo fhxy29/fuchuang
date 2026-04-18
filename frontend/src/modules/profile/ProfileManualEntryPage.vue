@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">手动录入履历</h1>
-        <p class="page-subtitle">按教育、技能、实习、项目、奖项和自我评价逐步填写，系统会自动生成新的能力画像。</p>
+        <p class="page-subtitle">教育、技能、项目、经历。</p>
       </div>
       <el-button @click="router.push('/profile')">返回工作台</el-button>
     </div>
@@ -190,7 +190,7 @@ async function submit() {
 
 .entry-card {
   padding: 18px;
-  border-radius: 20px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elevated) 82%, transparent 18%);
   display: grid;

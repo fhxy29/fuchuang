@@ -3,42 +3,86 @@
     <div class="page-header">
       <div>
         <h1 class="page-title">AI 职业咨询</h1>
-        <p class="page-subtitle">模拟 SSE 流式问答体验，支持连续追问职业方向、技能提升、求职材料优化等问题。</p>
+        <p class="page-subtitle">会话、追问、策略。</p>
       </div>
       <div class="status-pill">{{ agentStore.state === 'loading' ? '正在流式回复' : '会话在线' }}</div>
     </div>
 
     <div class="agent-layout">
-      <section class="section-card chat-panel">
-        <div class="chat-panel__status">
-          <span class="chat-panel__pulse"></span>
-          <span>{{ agentStore.state === 'loading' ? 'AI 正在整理回复' : '会话保持在线' }}</span>
+      <aside class="section-card session-panel">
+        <div class="session-panel__head">
+          <div>
+            <h2 class="section-title">历史会话</h2>
+          </div>
+          <el-button type="primary" plain :loading="agentStore.sessionsState === 'loading'" @click="handleCreateSession">新建对话</el-button>
         </div>
-        <div v-if="agentStore.messages.length" class="chat-list">
-          <ChatBubble v-for="message in agentStore.messages" :key="message.id" :message="message" />
-        </div>
-        <el-empty v-else description="还没有会话消息，先向 AI 职业顾问提一个问题。" />
-      </section>
 
-      <section class="section-card">
-        <h2 class="section-title">发起咨询</h2>
-        <el-input v-model="draft" type="textarea" :rows="6" placeholder="例如：我适合做数据分析师还是 AI 产品经理？接下来三个月应该如何准备？" />
-        <div class="actions">
-          <el-button type="primary" :loading="agentStore.state === 'loading'" @click="handleSend">发送问题</el-button>
-          <el-button v-if="lastUserMessage" @click="draft = lastUserMessage">重发上一条问题</el-button>
+        <el-alert v-if="agentStore.errorMessage" :title="agentStore.errorMessage" type="error" :closable="false" show-icon />
+
+        <el-skeleton v-if="agentStore.sessionsState === 'loading' && !agentStore.sessions.length" :rows="6" animated />
+
+        <el-empty v-else-if="!agentStore.sessions.length" description="暂无会话" />
+
+        <div v-else class="session-list">
+          <button
+            v-for="session in agentStore.sessions"
+            :key="session.id"
+            type="button"
+            class="session-item"
+            :class="{ 'session-item--active': session.id === agentStore.activeSessionId }"
+            @click="handleOpenSession(session.id)"
+          >
+            <div class="session-item__head">
+              <strong>{{ session.title || '未命名会话' }}</strong>
+              <el-button
+                text
+                type="danger"
+                class="session-item__delete"
+                @click.stop="handleDeleteSession(session.id)"
+              >
+                删除
+              </el-button>
+            </div>
+            <div class="session-item__time">更新于 {{ session.updatedAt }}</div>
+          </button>
         </div>
-        <el-alert v-if="agentStore.errorMessage" :title="agentStore.errorMessage" type="error" :closable="false" />
-        <div class="section-title tips-title">推荐问题</div>
-        <div class="tag-list">
-          <span v-for="item in tips" :key="item" class="tag selectable" @click="draft = item">{{ item }}</span>
-        </div>
-      </section>
+      </aside>
+
+      <div class="chat-stack">
+        <section class="section-card chat-panel">
+          <div class="chat-panel__status">
+            <span class="chat-panel__pulse"></span>
+            <span>{{ agentStore.state === 'loading' ? 'AI 正在整理回复' : '会话保持在线' }}</span>
+          </div>
+
+          <el-skeleton v-if="agentStore.messagesState === 'loading' && !agentStore.messages.length" :rows="8" animated />
+
+          <div v-else-if="agentStore.messages.length" class="chat-list">
+            <ChatBubble v-for="message in agentStore.messages" :key="message.id" :message="message" />
+          </div>
+          <el-empty v-else description="暂无消息" />
+        </section>
+
+        <section class="section-card composer-panel">
+          <h2 class="section-title">发起咨询</h2>
+          <el-input v-model="draft" type="textarea" :rows="6" placeholder="例如：我适合做数据分析师还是 AI 产品经理？接下来三个月应该如何准备？" />
+          <div class="actions">
+            <el-button type="primary" :loading="agentStore.state === 'loading'" @click="handleSend">发送问题</el-button>
+            <el-button v-if="lastUserMessage" @click="draft = lastUserMessage">重发上一条问题</el-button>
+          </div>
+          <div class="section-title tips-title">推荐问题</div>
+          <div class="tag-list">
+            <span v-for="item in tips" :key="item" class="tag selectable" @click="draft = item">{{ item }}</span>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { ElMessage, ElMessageBox } from 'element-plus';
 import ChatBubble from './ChatBubble.vue';
 import { useAgentStore } from '@/stores/agent';
 
@@ -53,25 +97,178 @@ const tips = [
 
 const lastUserMessage = computed(() => [...agentStore.messages].reverse().find((item) => item.role === 'user')?.content ?? '');
 
+onMounted(async () => {
+  try {
+    await agentStore.bootstrap();
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '初始化 AI 会话失败');
+  }
+});
+
 async function handleSend() {
   if (!draft.value.trim()) {
     return;
   }
   const question = draft.value.trim();
   draft.value = '';
-  await agentStore.sendMessage(question);
+
+  try {
+    await agentStore.sendMessage(question);
+  } catch {
+    // Error state is already surfaced by the store and inline alert.
+  }
+}
+
+async function handleCreateSession() {
+  try {
+    await agentStore.createSession();
+    draft.value = '';
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '创建会话失败');
+  }
+}
+
+async function handleOpenSession(sessionId: string) {
+  try {
+    await agentStore.openSession(sessionId);
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '切换会话失败');
+  }
+}
+
+async function handleDeleteSession(sessionId: string) {
+  try {
+    await ElMessageBox.confirm('删除后将无法继续查看这条 AI 会话记录，是否继续？', '删除会话', {
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    });
+    await agentStore.deleteSession(sessionId);
+    ElMessage.success('会话已删除');
+  } catch (error) {
+    if (error === 'cancel') {
+      return;
+    }
+    if (error && typeof error === 'object' && 'message' in error) {
+      ElMessage.error(String(error.message));
+      return;
+    }
+    if (error !== 'cancel') {
+      ElMessage.error('删除会话失败');
+    }
+  }
 }
 </script>
 
 <style scoped lang="scss">
 .agent-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 0.9fr);
-  gap: 20px;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 1px;
+  align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.agent-layout > .section-card,
+.agent-layout > .chat-stack {
+  border: 0;
+  border-radius: 0;
+}
+
+.session-panel {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 16px;
+}
+
+.session-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.session-panel__subtitle {
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.session-list {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.session-item {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--bg-elevated) 86%, transparent 14%);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    transform var(--motion-base),
+    border-color var(--motion-base),
+    box-shadow var(--motion-base),
+    background-color var(--motion-base);
+}
+
+.session-item:hover,
+.session-item:focus-visible {
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--line));
+  box-shadow: inset 2px 0 0 var(--primary);
+  outline: none;
+}
+
+.session-item--active {
+  border-color: color-mix(in srgb, var(--primary) 56%, var(--line));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--primary) 18%, transparent), transparent 58%),
+    color-mix(in srgb, var(--bg-elevated) 90%, transparent 10%);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.session-item__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.session-item__delete {
+  flex: 0 0 auto;
+}
+
+.session-item__time {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.chat-stack {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+}
+
+.chat-stack > .section-card {
+  border: 0;
+  border-radius: 0;
 }
 
 .chat-panel {
-  min-height: 68vh;
+  min-height: 52vh;
 }
 
 .chat-panel__status {
@@ -80,7 +277,7 @@ async function handleSend() {
   gap: 10px;
   margin-bottom: 18px;
   padding: 8px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg-elevated) 72%, transparent 28%);
   border: 1px solid var(--line-soft);
   color: var(--muted-strong);
@@ -130,9 +327,21 @@ async function handleSend() {
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   .agent-layout {
     grid-template-columns: 1fr;
+  }
+
+  .session-panel {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .actions,
+  .session-panel__head,
+  .session-item__head {
+    flex-direction: column;
   }
 }
 </style>

@@ -1,8 +1,8 @@
-import { adaptJobGraph, adaptJobPosting, adaptJobProfile, adaptJobSummary, adaptManualProfileEntry, adaptMatchResult, adaptProfileDetail, adaptProfileHistoryItem, adaptReport } from './adapters';
+import { adaptAgentMessage, adaptAgentSessionSummary, adaptJobGraph, adaptJobPosting, adaptJobProfile, adaptJobSummary, adaptManualProfileEntry, adaptMatchResult, adaptProfileDetail, adaptProfileHistoryItem, adaptReportDetail, adaptReportHistoryItem, adaptReportPolishResult } from './adapters';
 import { realService } from './http';
-import { buildFallbackReport, mockService } from './mock';
-import type { CareerService, ChatPayload, JobPostingQuery, JobQuery, LoginPayload, ProfileHistoryQuery, RegisterPayload } from '@/types/api';
-import type { CareerReport, ManualProfileEntry } from '@/types/domain';
+import { mockService } from './mock';
+import type { AgentSessionResult, CareerService, ChatPayload, JobPostingQuery, JobQuery, LoginPayload, ProfileHistoryQuery, RegisterPayload, ReportGeneratePayload, ReportHistoryQuery, ReportPolishPayload, ReportUpdatePayload } from '@/types/api';
+import type { ManualProfileEntry } from '@/types/domain';
 
 const service = (import.meta.env.VITE_API_MODE ?? 'mock') === 'real' ? realService : mockService;
 
@@ -15,6 +15,9 @@ export const careerService: CareerService = {
   },
   async logout() {
     await service.logout();
+  },
+  async getTaskStatus(taskId: string) {
+    return service.getTaskStatus(taskId);
   },
   async getProfileHistory(query: ProfileHistoryQuery) {
     const response = await service.getProfileHistory(query);
@@ -55,18 +58,43 @@ export const careerService: CareerService = {
   async analyzeMatch(jobId: string) {
     return adaptMatchResult(await service.analyzeMatch(jobId));
   },
-  async polishReport(report: CareerReport) {
-    return adaptReport(await service.polishReport(report));
+  async generateReport(payload: ReportGeneratePayload) {
+    return service.generateReport(payload);
   },
-  async checkReport(report: CareerReport) {
-    return service.checkReport(report);
+  async getReport(reportId: string) {
+    return adaptReportDetail(await service.getReport(reportId));
   },
-  async exportReport(report: CareerReport) {
-    return service.exportReport(report);
+  async getReportHistory(query: ReportHistoryQuery) {
+    const response = await service.getReportHistory(query);
+    return {
+      ...response,
+      list: response.list.map(adaptReportHistoryItem)
+    };
+  },
+  async updateReport(reportId: string, payload: ReportUpdatePayload) {
+    await service.updateReport(reportId, payload);
+  },
+  async polishReportModule(reportId: string, payload: ReportPolishPayload) {
+    return adaptReportPolishResult(await service.polishReportModule(reportId, payload));
+  },
+  async exportReport(format) {
+    return service.exportReport(format);
+  },
+  async createAgentSession(): Promise<AgentSessionResult> {
+    return service.createAgentSession();
+  },
+  async getAgentSessions() {
+    const response = await service.getAgentSessions();
+    return response.map(adaptAgentSessionSummary);
+  },
+  async getAgentSessionMessages(sessionId: string) {
+    const response = await service.getAgentSessionMessages(sessionId);
+    return response.map(adaptAgentMessage);
+  },
+  async deleteAgentSession(sessionId: string) {
+    await service.deleteAgentSession(sessionId);
   },
   async chatWithAgent(payload: ChatPayload) {
-    return service.chatWithAgent(payload);
+    await service.chatWithAgent(payload);
   }
 };
-
-export { buildFallbackReport };

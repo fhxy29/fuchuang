@@ -1,23 +1,39 @@
 import { createPinia, setActivePinia } from 'pinia';
 
-vi.mock('@/services', () => ({
-  buildFallbackReport: vi.fn(() => ({
-    title: 'fallback',
-    targetJob: '数据分析师',
-    summary: 'summary',
-    industryTrend: 'trend',
-    matchConclusion: 'conclusion',
-    growthPath: ['岗位', '高级岗位'],
-    milestones: [],
-    evaluationMetrics: []
+const serviceMocks = vi.hoisted(() => ({
+  generateReport: vi.fn(async () => ({ reportId: 'r-1001' })),
+  getReportHistory: vi.fn(async () => ({
+    list: [
+      {
+        reportId: 'r-1001',
+        reportName: '数据分析师匹配度报告',
+        targetCategoryName: '数据分析师',
+        overallScore: 86,
+        createdAt: '2026-04-08 12:00:00'
+      }
+    ],
+    total: 1,
+    page: 1,
+    limit: 10
   })),
+  polishReportModule: vi.fn(async () => ({
+    isComplete: false,
+    missingFeedback: ['建议补充量化指标'],
+    polishedContent: {
+      short_term: ['补齐核心技能案例'],
+      mid_term: ['完成相关实习经历'],
+      evaluation_metrics: ['每月新增 1 个项目成果']
+    }
+  }))
+}));
+
+vi.mock('@/services', () => ({
   careerService: {
-    polishReport: vi.fn(async (draft) => ({ ...draft, summary: `${draft.summary} polished` })),
-    checkReport: vi.fn(async () => ['缺少阶段行动计划']),
-    exportReport: vi.fn(async () => ({
-      filename: 'career-report.txt',
-      content: new Blob(['ok'], { type: 'text/plain' })
-    }))
+    generateReport: serviceMocks.generateReport,
+    getReport: vi.fn(),
+    getReportHistory: serviceMocks.getReportHistory,
+    updateReport: vi.fn(),
+    polishReportModule: serviceMocks.polishReportModule
   }
 }));
 
@@ -26,24 +42,44 @@ import { useReportStore } from '@/stores/report';
 describe('report store', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
-    window.localStorage.clear();
+    vi.clearAllMocks();
   });
 
-  it('tracks dirty and persisted states', () => {
+  it('refreshes history after generating a report', async () => {
     const store = useReportStore();
-    store.ensureDraft();
 
-    expect(store.dirty).toBe(false);
+    await store.generateReport('profile-1', 'category-data-analyst');
 
-    store.replaceDraft({
-      ...store.draft!,
-      summary: 'changed'
+    expect(serviceMocks.generateReport).toHaveBeenCalledWith({
+      profileId: 'profile-1',
+      targetCategoryId: 'category-data-analyst'
+    });
+    expect(serviceMocks.getReportHistory).toHaveBeenCalledWith({
+      page: 1,
+      limit: 10
+    });
+    expect(store.currentReportId).toBe('r-1001');
+    expect(store.history[0]?.reportId).toBe('r-1001');
+  });
+
+  it('stores module polish result for the current report', async () => {
+    const store = useReportStore();
+
+    await store.polishModule('r-1001', 'action_plan', {
+      short_term: ['旧短期计划'],
+      mid_term: ['旧中期计划'],
+      evaluation_metrics: ['旧评估指标']
     });
 
-    expect(store.dirty).toBe(true);
-
-    store.markPersisted();
-    expect(store.dirty).toBe(false);
-    expect(window.localStorage.getItem('career-report-draft')).toContain('changed');
+    expect(serviceMocks.polishReportModule).toHaveBeenCalledWith('r-1001', {
+      moduleName: 'action_plan',
+      draftContent: {
+        short_term: ['旧短期计划'],
+        mid_term: ['旧中期计划'],
+        evaluation_metrics: ['旧评估指标']
+      }
+    });
+    expect(store.modulePolishResult?.missingFeedback).toEqual(['建议补充量化指标']);
+    expect(store.reportState).toBe('success');
   });
 });
