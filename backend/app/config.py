@@ -2,6 +2,8 @@
 配置文件 - 集中管理所有配置项
 """
 
+import os
+
 # ==================== 数据库配置 ====================
 DB_CONFIG = {
     "host": "localhost",
@@ -17,4 +19,4 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7天
 
 # ==================== AI配置 ====================
-DEEPSEEK_API_KEY = "__REDACTED_DEEPSEEK_API_KEY__"
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
